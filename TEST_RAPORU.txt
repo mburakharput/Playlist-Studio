@@ -1,0 +1,29 @@
+Spotify Playlist Manager v3.3
+Tarih: 19 Ekim 2026
+
+31 otomatik test: BASARILI.
+Onceki 15 regresyon testi ve 16 yeni guvenlik/islem testi calistirildi.
+
+Yeni kontroller:
+- Yanlis playlist'e ekleme engeli.
+- Playlist degisiminde sonuclari temizleme ve taramayi iptal etme.
+- Ekleme oncesi mevcut URI'leri kontrol etme ve girdi tekrarlarini eleme.
+- Tekrarlanan ekleme isteginde ikinci yazma yapilmamasi.
+- Basarili gruplarin satirlara ve kartlara yansimasi.
+- Kismi hata durumunda yalnizca basarili grubun mevcut sayilmasi.
+- Kontrol istegi basarisizsa yazma yapilmamasi ve geri alma bilgisinin korunmasi.
+- Bos ekleme isleminde onceki geri alma bilgisinin korunmasi.
+- Iptalde tamamlanan satirlarin korunmasi.
+- Playlist sayfalamasinda iptalin sonraki istegi durdurmasi.
+- Iptalin ikinci arama istegini durdurmasi.
+- Playlist degisimi veya gecikmis is parcaciginda eski sonuclarin atilmasi.
+- Tarama hatasinda tamamlanan satirlarin korunmasi.
+- Baska playlist'in sonucuna ekleme guncellemesi uygulanmamasi.
+- Islem surerken yeniden ekleme baslatilmamasi.
+- Geri alma sonrasinda karsilastirmanin gecersiz kilinmasi.
+
+Gizli Tkinter penceresinde arayuz olusturma, ilk dugme durumu ve
+playlist degisiminde sonuc temizleme kontrolu: BASARILI.
+
+Canli Spotify girisi, API ile gercek ekleme/geri alma ve gorsel arayuz
+yerlesimi elle dogrulanmadi. API cevaplari otomatik testlerde taklit edildi.
