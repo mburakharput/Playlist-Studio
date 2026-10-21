@@ -1,0 +1,176 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock
+from library import Library, compare, duplicate_report, filter_rule, parse_text, read_table, table_rows, write_table
+from storage import Store
+from spotify import Control, Cancelled
+
+
+def track(i, title='Song', artist='Artist'):
+    return {'uri':'spotify:track:'+str(i),'id':str(i),'name':title,'artists':[{'name':artist}],'type':'track','duration_ms':180000,'album':{'name':'Album'}}
+
+
+class FakeAPI:
+    def __init__(self):
+        self.lists={'source':[track(1),track(2)],'target':[track(2)]};self.writes=[];self.fail=None;self.control=Control()
+    def playlist(self,pid):return {'id':pid,'name':pid,'snapshot_id':'s1'}
+    def entries(self,pid):return [{'item':t} for t in self.lists[pid]]
+    def tracks(self,pid):return self.lists[pid]
+    def create(self,name):
+        self.lists[name]=[];return {'id':name,'name':name}
+    def request(self,path,method='GET',data=None):
+        self.control.check()
+        if self.fail and self.fail(path,method,data):raise RuntimeError('network failure')
+        if method=='GET':return track(path.split('/')[-1])
+        self.writes.append((path,method,data));pid=path.split('/')[2]
+        if method=='POST':self.lists[pid].extend(track(u.split(':')[-1]) for u in data['uris'])
+        if method=='PUT':self.lists[pid]=[track(u.split(':')[-1]) for u in data['uris']]
+        if method=='DELETE':self.lists[pid]=[t for t in self.lists[pid] if t['uri'] not in {v['uri'] for v in data['items']}]
+        return {'snapshot_id':'s2'}
+    def search(self,artist,title):return [track(title,title,artist)]
+
+
+class LibraryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(dir=Path.cwd());self.store=Store(Path(self.tmp.name)/'test.db');self.api=FakeAPI();self.lib=Library(self.api,self.store)
+    def tearDown(self):self.store.close();self.tmp.cleanup()
+
+    def test_persistence_and_account_isolation(self):
+        self.store.put('label','x',{'category':'Slow'});self.store.account='other';self.assertIsNone(self.store.get('label','x'))
+        self.store.close();self.store=Store(Path(self.tmp.name)/'test.db');self.assertEqual(self.store.get('label','x')['category'],'Slow')
+
+    def test_add_only_missing_and_deduplicate(self):
+        job=self.lib.add('target',[track(1),track(1),track(2)])
+        self.assertEqual(job['added'],['spotify:track:1']);self.assertEqual(job['skipped'],1)
+        self.assertEqual(len(self.store.list('backup')),1)
+
+    def test_repeated_add_is_noop(self):
+        self.lib.add('target',[track(1)]);self.lib.add('target',[track(1)])
+        self.assertEqual(len(self.api.writes),1)
+
+    def test_conflicting_category_blocks_before_write(self):
+        self.store.put('label','spotify:track:1',{'category':'Slow'})
+        self.store.put('playlist-meta','target',{'category':'Hareketli'})
+        with self.assertRaises(ValueError):self.lib.add('target',[track(1)])
+        self.assertFalse(self.api.writes)
+
+    def test_unknown_category_does_not_guess(self):
+        self.store.put('playlist-meta','target',{'category':'Hareketli'})
+        self.assertEqual(self.lib.label('spotify:track:1')['category'],'Belirsiz')
+        self.assertEqual(self.lib.conflicts('target',[track(1)]),[])
+
+    def test_move_copies_before_remove(self):
+        self.lib.transfer('source','target',[track(1)],True)
+        self.assertEqual([m for p,m,d in self.api.writes],['POST','DELETE'])
+        self.assertEqual([str(t['id']) for t in self.api.lists['source']],['2'])
+
+    def test_failed_copy_never_removes_source(self):
+        self.api.fail=lambda p,m,d:m=='POST'
+        with self.assertRaises(RuntimeError):self.lib.transfer('source','target',[track(1)],True)
+        self.assertEqual(len(self.api.lists['source']),2);self.assertFalse(any(m=='DELETE' for p,m,d in self.api.writes))
+
+    def test_failed_remove_preserves_target_and_journal(self):
+        self.api.fail=lambda p,m,d:m=='DELETE'
+        with self.assertRaises(RuntimeError):self.lib.transfer('source','target',[track(1)],True)
+        self.assertEqual(len(self.api.lists['target']),2)
+        self.assertTrue(any(v['action']=='Taşı' and 'durdu' in v['status'] for k,v,d in self.store.list('operation')))
+
+    def test_partial_batch_is_durable(self):
+        tracks=[track(i) for i in range(110)];calls=[]
+        def fail(p,m,d):
+            if m=='POST':calls.append(1)
+            return len(calls)==2
+        self.api.fail=fail
+        with self.assertRaises(RuntimeError):self.lib.add('target',tracks)
+        job=self.store.list('operation')[0][1];self.assertEqual(len(job['added']),100)
+
+    def test_source_equals_target_rejected(self):
+        with self.assertRaises(ValueError):self.lib.transfer('source','source',[track(1)],True)
+
+    def test_restore_creates_new_list_keeps_duplicates(self):
+        self.api.lists['source']=[track(1),track(1),{'is_local':True,'uri':'spotify:local:x'}]
+        b=self.lib.snapshot('source');self.lib.restore(b['id'],'Restored')
+        self.assertEqual(len(self.api.lists['Restored']),2);self.assertEqual(len(self.api.lists['source']),3)
+        self.assertEqual(self.store.list('operation')[0][1]['skipped'],1)
+
+    def test_changed_snapshot_rejected(self):
+        self.api.playlist=Mock(side_effect=[{'id':'source','snapshot_id':'a'},{'id':'source','snapshot_id':'b'}])
+        with self.assertRaises(RuntimeError):self.lib.snapshot('source')
+        self.assertEqual(self.store.list('backup'),[])
+
+    def test_clean_keeps_first_uri_and_order(self):
+        self.api.lists['source']=[track(1),track(2),track(1)]
+        job=self.lib.clean_duplicates('source')
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['1','2']);self.assertEqual(job['removed_count'],1)
+        self.assertEqual(len(self.store.list('backup')[0][1]['entries']),3)
+
+    def test_clean_refuses_unavailable_or_local_entries(self):
+        self.api.lists['source']=[track(1),{'uri':'spotify:local:x'}]
+        with self.assertRaises(ValueError):self.lib.clean_duplicates('source')
+        self.assertFalse(self.api.writes)
+
+    def test_clean_failure_keeps_recovery_backup(self):
+        self.api.lists['source']=[track(1),track(1)];self.api.fail=lambda p,m,d:m=='PUT'
+        with self.assertRaises(RuntimeError):self.lib.clean_duplicates('source')
+        self.assertEqual(len(self.store.list('backup')),1)
+        self.assertIn('Kısmi',self.store.list('operation')[0][1]['status'])
+
+    def test_undo_is_persistent(self):
+        job=self.lib.add('target',[track(1)]);self.lib.undo_add(job['id'])
+        self.assertTrue(self.store.get('operation',job['id'])['undone'])
+        self.assertEqual(len(self.api.lists['target']),1)
+
+    def test_scan_resume_and_recheck_existing(self):
+        work={'id':'work','playlist_id':'target','inputs':[{'artist':'Artist','title':'One'},{'artist':'Artist','title':'Two'}],'results':[]}
+        calls=[]
+        def progress(n,total):
+            calls.append(n)
+            if n==1:self.api.control.cancelled.set()
+        with self.assertRaises(Cancelled):self.lib.scan(work,progress)
+        self.assertEqual(len(self.store.get('workspace','work')['results']),1)
+        self.api.control=Control();self.lib.scan(work)
+        self.assertEqual(len(work['results']),2)
+        self.api.lists['target'].append(track('One'));self.lib.scan(work)
+        self.assertEqual(work['results'][0]['status'],'Zaten var');self.assertFalse(work['results'][0]['selected'])
+
+    def test_manual_match_is_remembered(self):
+        source={'artist':'Artist','title':'Title'};self.lib.remember(source,track(42))
+        self.api.search=Mock(side_effect=AssertionError('search not needed'))
+        w={'id':'w','playlist_id':'target','inputs':[source]};self.lib.scan(w)
+        self.assertEqual(w['results'][0]['track']['uri'],'spotify:track:42')
+
+    def test_sets_preserve_first_order(self):
+        a=[track(1),track(2),track(1)];b=[track(2),track(3)]
+        self.assertEqual([t['id'] for t in compare([a,b],'Birleşim')],['1','2','3'])
+        self.assertEqual([t['id'] for t in compare([a,b],'Ortak')],['2'])
+        self.assertEqual([t['id'] for t in compare([a,b],'Fark')],['1'])
+
+    def test_duplicate_versions_separate(self):
+        counts,versions=duplicate_report([track(1),track(1),track(2)])
+        self.assertEqual(counts['spotify:track:1'],2);self.assertEqual(len(versions),1)
+
+    def test_rules_filter_category_artist_tag_duration_limit(self):
+        self.store.put('label','spotify:track:1',{'category':'Slow','tags':'favori, rock'})
+        rule={'category':'Slow','artist':'art','tag':'rock','max_seconds':200,'limit':1}
+        self.assertEqual(filter_rule([track(1),track(2)],rule,self.lib.label),[track(1)])
+
+    def test_parse_text_keeps_bad_line_numbers(self):
+        rows,bad=parse_text('Artist - Song\ninvalid\nhttps://open.spotify.com/track/ABC?si=xxx')
+        self.assertEqual(len(rows),2);self.assertEqual(bad,[2]);self.assertEqual(rows[1]['uri'],'spotify:track:ABC')
+
+    def test_csv_semicolon_and_mapping(self):
+        p=Path(self.tmp.name)/'test.csv';p.write_text('sanatçı;şarkı\nÖzel;Gurbet\n;Eksik',encoding='utf-8-sig')
+        rows,bad=table_rows(read_table(p),0,1)
+        self.assertEqual(rows,[{'artist':'Özel','title':'Gurbet'}]);self.assertEqual(bad,[3])
+
+    def test_excel_roundtrip_unicode_and_no_formula_execution(self):
+        p=Path(self.tmp.name)/'test.xlsx';values=[['Şarkı & <test>','=1+1','Özel']]
+        write_table(p,['title','note','artist'],values)
+        self.assertEqual(read_table(p),[['title','note','artist']]+values)
+
+    def test_csv_formula_injection_is_neutralized(self):
+        p=Path(self.tmp.name)/'test.csv';write_table(p,['title'],[['=1+1']])
+        self.assertEqual(read_table(p)[1][0],"'=1+1")
+
+if __name__=='__main__':unittest.main()

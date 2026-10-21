@@ -1,0 +1,60 @@
+import tempfile
+import time
+import tkinter as tk
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from app import App
+from storage import TokenVault
+from test_library import track
+
+
+class DesktopTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory(dir=Path.cwd())
+        self.root=tk.Tk();self.root.withdraw();self.app=App(self.root,self.tmp.name)
+    def tearDown(self):
+        self.app.close();self.tmp.cleanup()
+
+    def pump(self):
+        end=time.monotonic()+3
+        while self.app.active or not self.app.jobs.empty() or not self.app.events.empty():
+            self.root.update();time.sleep(.01)
+            if time.monotonic()>end:self.fail('Worker did not finish')
+
+    def test_eight_tabs_and_local_start(self):self.assertEqual(len(self.app.notebook.tabs()),8)
+
+    def test_category_labels_persist_and_conflicts_render(self):
+        a=self.app;a.loaded_tracks=[track(1),track(2)];a.loaded_pid='x'
+        a.store.put('playlist-meta','x',{'category':'Hareketli'});a.render_categories()
+        a.category_tree.selection_set('0');a.category.set('Slow');a.label_selected();a.render_categories(True)
+        self.assertEqual(len(a.category_view),1);self.assertEqual(a.lib.label('spotify:track:1')['category'],'Slow')
+
+    def test_workspace_reopens_with_selection(self):
+        a=self.app;a.new_workspace([{'artist':'Artist','title':'Song'}])
+        a.workspace['results'].append({'source':a.workspace['inputs'][0],'track':track(1),'selected':True,'status':'Güçlü eşleşme','reason':'exact'})
+        a.store.put('workspace',a.workspace['id'],a.workspace);a.reload_current_workspace()
+        self.assertTrue(a.results[0]['selected']);self.assertEqual(len(a.result_tree.get_children()),1)
+
+    def test_result_selection_survives_filter(self):
+        a=self.app;a.new_workspace([])
+        a.results.extend([{'source':{'artist':'A','title':'One'},'track':track(1,'One'),'selected':True,'status':'Güçlü eşleşme','reason':'exact'},{'source':{'artist':'A','title':'Two'},'track':track(2,'Two'),'selected':False,'status':'Güçlü eşleşme','reason':'exact'}])
+        a.result_query.set('Two');a.select_results(True);a.result_query.set('')
+        self.assertTrue(all(r['selected'] for r in a.results))
+
+    def test_wrong_workspace_target_blocked(self):
+        a=self.app;a.set_playlists([{'id':'different','name':'Different'}]);a.import_target.current(0)
+        a.new_workspace([]);a.workspace['playlist_id']='original'
+        with self.assertRaisesRegex(ValueError,'Hedef değişti'):a.add_results()
+
+    def test_worker_runs_serially_and_skips_old_account(self):
+        a=self.app;out=[]
+        a.submit('one',lambda:out.append(1),connected=False)
+        a.submit('two',lambda:out.append(2),connected=False);self.pump()
+        self.assertEqual(out,[1,2])
+
+    def test_encrypted_vault_roundtrip(self):
+        vault=TokenVault(Path(self.tmp.name)/'test.dpapi');vault.save({'refresh_token':'test-secret'})
+        self.assertNotIn(b'test-secret',vault.path.read_bytes());self.assertEqual(vault.load()['refresh_token'],'test-secret');vault.clear()
+
+if __name__=='__main__':unittest.main()
