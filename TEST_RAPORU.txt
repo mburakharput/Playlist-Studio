@@ -1,6 +1,6 @@
-Spotify Playlist Manager 4.0.0 — 21 Ekim 2026
+Spotify Playlist Manager 4.1.0 — 21 Ekim 2026
 
-49 otomatik test BAŞARILI.
+53 otomatik test BAŞARILI.
 31 geçmiş yanlış eşleştirme örneği de alt test olarak reddedildi.
 
 Kapsam: hesap ayrımı ve kalıcı kayıt, kategori çelişkisi, taşıma işlem sırası,
@@ -9,8 +9,11 @@ ve devamı, manuel eşleştirme tercihi, CSV/Excel, kural filtreleri, token yeni
 kota ve geçici hata davranışları, yazma isteklerini tekrar etmeme, UI sekmeleri,
 filtre altında seçimler, eski playlist hedefi engeli, Windows DPAPI oturumu.
 
-Windows EXE açılış kontrolü: 4.0.0 / 8 sekme / normal çıkış.
+Windows EXE açılış kontrolü: 4.1.0 / 8 sekme / normal çıkış.
 Örnek verilerle gerçek masaüstü penceresi görüntülendi.
 
 Canlı Spotify girişi ve gerçek playlist değişiklikleri test edilmedi.
 API testleri taklit edilmiş yanıtlarla çalıştı.
+
+Ek arayuz kontrolleri: sol menuyle sayfa secimi, koyu tema kontrasti ve ana sayfa sayaclari.
+

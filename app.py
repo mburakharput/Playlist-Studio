@@ -13,8 +13,9 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from storage import Store, TokenVault
 from spotify import Spotify, Control, Cancelled, DEFAULT_CLIENT
 from library import Library, CATEGORIES, artists, unique, compare, duplicate_report, filter_rule, parse_text, read_table, table_rows, write_table
+from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT
 
-VERSION='4.0.0'
+VERSION='4.1.0'
 
 
 class App:
@@ -32,24 +33,36 @@ class App:
         self.events=queue.Queue();self.jobs=queue.Queue();self.active=False;self.closed=False
         self.playlists=[];self.loaded_tracks=[];self.loaded_pid=None;self.results=[];self.workspace=None
         self.catalog={};self.visible_results=[];self.track_view=[];self.history_ids=[];self.backup_ids=[]
-        root.title('Spotify Playlist Manager · 4.0');root.geometry('1360x860');root.minsize(1080,700)
+        root.title('Playlist Studio · Spotify Manager 4.1');root.geometry('1440x900');root.minsize(1280,780)
         root.report_callback_exception=lambda kind,error,tb:messagebox.showerror('Hata',str(error))
-        style=ttk.Style();style.theme_use('clam')
-        style.configure('TButton',padding=(9,6));style.configure('Treeview',rowheight=28,font=('Segoe UI',10))
-        style.configure('Treeview.Heading',font=('Segoe UI',10,'bold'))
-        style.configure('Title.TLabel',font=('Segoe UI',21,'bold'));style.configure('TNotebook.Tab',padding=(14,9))
-        top=ttk.Frame(root,padding=12);top.pack(fill='x')
-        ttk.Label(top,text='Spotify Playlist Manager',style='Title.TLabel').pack(side='left')
-        self.account_text=tk.StringVar(value='Kayıtlı hesap: '+self.store.account+' · bağlantı bekleniyor')
-        ttk.Label(top,textvariable=self.account_text).pack(side='right')
-        bar=ttk.Frame(root,padding=(12,0,12,8));bar.pack(fill='x')
-        self.buttons(bar,[('Spotify’a bağlan',self.connect),('Listeleri yenile',self.refresh),('Duraklat / Devam',self.pause),('İşlemi iptal et',self.cancel)])
-        self.status=tk.StringVar(value='Hazır · Yerel çalışmalarınızı bağlantı olmadan da açabilirsiniz.')
-        ttk.Label(root,textvariable=self.status,padding=(12,5)).pack(fill='x',side='bottom')
-        self.notebook=ttk.Notebook(root);self.notebook.pack(fill='both',expand=True,padx=12,pady=8)
+        self.style=theme(root)
+        shell=ttk.Frame(root,style='Shell.TFrame');shell.pack(fill='both',expand=True)
+        sidebar=tk.Frame(shell,bg=BG,width=218);sidebar.pack(side='left',fill='y');sidebar.pack_propagate(False)
+        tk.Label(sidebar,text='◉  playlist',bg=BG,fg=TEXT,font=('Segoe UI',23,'bold'),anchor='w').pack(fill='x',padx=21,pady=(27,0))
+        tk.Label(sidebar,text='S T U D I O',bg=BG,fg=ACCENT,font=('Segoe UI',9,'bold'),anchor='w').pack(fill='x',padx=55,pady=(0,28))
+        tk.Label(sidebar,text='ÇALIŞMA ALANI',bg=BG,fg=MUTED,font=('Segoe UI',8,'bold'),anchor='w').pack(fill='x',padx=24,pady=(0,8))
+        self.navigation={}
+        content=ttk.Frame(shell);content.pack(side='left',fill='both',expand=True,padx=(0,12),pady=12)
+        top=ttk.Frame(content,padding=(24,16));top.pack(fill='x')
+        self.page_title=tk.StringVar(value='Ana Sayfa');ttk.Label(top,textvariable=self.page_title,style='Title.TLabel').pack(side='left')
+        self.account_text=tk.StringVar(value='●  Çevrimdışı çalışma')
+        ttk.Label(top,textvariable=self.account_text,style='Muted.TLabel').pack(side='right',padx=15)
+        self.connect_button=ttk.Button(top,text='Spotify’a bağlan',style='Primary.TButton',command=lambda:self.safe(self.connect));self.connect_button.pack(side='right')
+        self.status=tk.StringVar(value='Hazır · Kayıtlı çalışmaların seni bekliyor.')
+        bottom=ttk.Frame(root,style='Shell.TFrame',padding=(22,9));bottom.pack(fill='x',side='bottom',before=shell)
+        self.status_label=ttk.Label(bottom,textvariable=self.status,style='Muted.TLabel');self.status_label.pack(side='left',fill='x',expand=True)
+        self.buttons(bottom,[('↻  Yenile',self.refresh),('Ⅱ / ▶',self.pause),('İptal',self.cancel)])
+        self.notebook=ttk.Notebook(content);self.notebook.pack(fill='both',expand=True,padx=20,pady=(0,14))
         self.tabs={}
         for title in ('Ana Sayfa','Playlist’ler','İçe Aktar','Karşılaştır','Hareketli / Slow','Geçmiş ve Yedek','Kurallar','Ayarlar'):
             frame=ttk.Frame(self.notebook,padding=12);self.notebook.add(frame,text=title);self.tabs[title]=frame
+        icons=['⌂','≡','↓','⇄','♫','◷','⚙','⋯']
+        for icon,title in zip(icons,self.tabs):
+            button=ttk.Button(sidebar,text=icon+'   '+title,style='Nav.TButton',command=lambda title=title:self.notebook.select(self.tabs[title]))
+            button.pack(fill='x',padx=10,pady=2);self.navigation[title]=button
+        tk.Label(sidebar,text='KENDİ RİTMİNİ BUL',bg=BG,fg=MUTED,font=('Segoe UI',8,'bold'),anchor='w').pack(side='bottom',fill='x',padx=24,pady=(0,8))
+        tk.Label(sidebar,text='Playlist Studio  /  4.1',bg=BG,fg='#51645c',font=('Segoe UI',9),anchor='w').pack(side='bottom',fill='x',padx=24,pady=(0,12))
+        self.notebook.bind('<<NotebookTabChanged>>',self.navigation_changed)
         self.build_home();self.build_playlists();self.build_import();self.build_compare();self.build_categories();self.build_history();self.build_rules();self.build_settings()
         self.set_playlists(self.store.get('catalog','playlists',[]));self.refresh_local()
         root.bind('<Control-s>',lambda e:self.safe(self.save_workspace))
@@ -62,11 +75,22 @@ class App:
         except Exception as exc:messagebox.showerror('İşlem',str(exc))
 
     def buttons(self, parent, items):
-        for title,fn in items:ttk.Button(parent,text=title,command=lambda f=fn:self.safe(f)).pack(side='left',padx=(0,5),pady=3)
+        flow=Actions(parent,items,self.safe);flow.pack(side='left',fill='x',expand=True,pady=4,padx=(0,5))
+        return flow
+
+    def navigation_changed(self,event=None):
+        current=self.notebook.select()
+        for title,frame in self.tabs.items():
+            selected=str(frame)==current
+            self.navigation[title].configure(style='Active.Nav.TButton' if selected else 'Nav.TButton')
+            if selected:self.page_title.set(title)
 
     def tree(self,parent,columns):
         frame=ttk.Frame(parent);frame.pack(fill='both',expand=True,pady=6)
-        tree=ttk.Treeview(frame,columns=[c[0] for c in columns],show='headings',selectmode='extended')
+        tree=ttk.Treeview(frame,columns=[c[0] for c in columns],show='headings',selectmode='extended',height=4)
+        tree.tag_configure('even',background='#13181c');tree.tag_configure('odd',background='#171e22')
+        tree.tag_configure('slow',foreground='#cdb9ef');tree.tag_configure('moving',foreground=ACCENT)
+        tree.tag_configure('missing',foreground='#efb7a1')
         for name,title,width in columns:tree.heading(name,text=title);tree.column(name,width=width,minwidth=70)
         vs=ttk.Scrollbar(frame,orient='vertical',command=tree.yview);hs=ttk.Scrollbar(frame,orient='horizontal',command=tree.xview)
         tree.configure(yscrollcommand=vs.set,xscrollcommand=hs.set)
@@ -77,7 +101,12 @@ class App:
 
     def fill(self, tree, rows):
         tree.delete(*tree.get_children())
-        for i,row in enumerate(rows):tree.insert('','end',iid=str(i),values=row)
+        for i,row in enumerate(rows):
+            tags=['odd' if i%2 else 'even']
+            if 'Slow' in row:tags.append('slow')
+            elif 'Hareketli' in row:tags.append('moving')
+            if 'Bulunamadı' in row:tags.append('missing')
+            tree.insert('','end',iid=str(i),values=row,tags=tags)
 
     def post(self, fn):self.events.put(fn)
 
@@ -135,6 +164,7 @@ class App:
         def done(profile):
             self.store.account=profile['id'];self.settings['last_account']=profile['id'];self.write_settings()
             self.account_text.set('Bağlı: '+profile.get('display_name',profile['id']))
+            self.connect_button.configure(text='✓ Bağlı',state='disabled')
             self.playlists=[];self.loaded_tracks=[];self.loaded_pid=None;self.workspace=None;self.results=[];self.render_tracks();self.render_results()
             self.refresh_local();self.refresh()
         self.submit('Spotify bağlantısı',self.api.profile if saved else self.api.login,done,False)
@@ -164,12 +194,19 @@ class App:
 
     def build_home(self):
         f=self.tabs['Ana Sayfa']
-        ttk.Label(f,text='Müzik arşiviniz için çalışma alanı',style='Title.TLabel').pack(anchor='w',pady=10)
-        ttk.Label(f,text='1. Spotify’a bağlanın.  2. Playlist seçip parçalarını açın.  3. Etiketleyin, karşılaştırın veya yeni bir liste hazırlayın.',wraplength=1100).pack(anchor='w',pady=10)
-        self.summary=tk.StringVar();ttk.Label(f,textvariable=self.summary,font=('Segoe UI',13),wraplength=1100).pack(anchor='w',pady=12)
-        ttk.Label(f,text='Hareketli / Slow düzenleyici',font=('Segoe UI',15,'bold')).pack(anchor='w',pady=(20,8))
-        ttk.Label(f,text='Şarkılara kendi kategorinizi verin. Playlist için beklenen kategoriyi seçin. Uyumsuz parçaları inceleyip hedef listeye kopyalayın veya taşıyın. Belirsiz parçalar tahmin edilmez.',wraplength=1050).pack(anchor='w')
-        ttk.Label(f,text='Değişikliklerden önce yedek alınır. Geri yükleme, orijinal listeyi bozmadan yeni bir playlist oluşturur.',wraplength=1050).pack(anchor='w',pady=20)
+        Hero(f,lambda:self.notebook.select(self.tabs['Playlist’ler'])).pack(fill='x',pady=(0,20))
+        stats=ttk.Frame(f);stats.pack(fill='x',pady=(0,18));self.stat_vars={}
+        for title,key in [('Playlist','playlists'),('Kayıtlı çalışma','workspace'),('Etiketli parça','label'),('Güvenli yedek','backup')]:
+            card=ttk.Frame(stats,style='Card.TFrame',padding=16);card.pack(side='left',fill='x',expand=True,padx=(0,9))
+            var=tk.StringVar(value='0');self.stat_vars[key]=var
+            ttk.Label(card,textvariable=var,style='Number.TLabel').pack(anchor='w')
+            ttk.Label(card,text=title,style='Card.TLabel').pack(anchor='w',pady=(3,0))
+        ttk.Label(f,text='Sana ait bir düzen',font=('Segoe UI',17,'bold')).pack(anchor='w',pady=(0,10))
+        collections=ttk.Frame(f);collections.pack(fill='x');self.collection_cards=[]
+        for title,subtitle,color,kind,target in [('Hareketli / Slow','Her parça doğru listede.','#315c42','wave','Hareketli / Slow'),('Listelerini birleştir','Tekrarsız, sana özel akış.','#483956','moon','Karşılaştır'),('Yeni bir başlangıç','Bir liste yükle, keşfet.','#2d4b5c','list','İçe Aktar')]:
+            card=Collection(collections,title,subtitle,color,kind,lambda target=target:self.notebook.select(self.tabs[target]));card.pack(side='left',fill='x',expand=True,padx=(0,9));self.collection_cards.append(card)
+        self.summary=tk.StringVar();ttk.Label(f,textvariable=self.summary,style='Muted.TLabel',wraplength=900).pack(anchor='w',pady=(20,4))
+        ttk.Label(f,text='Değişikliklerden önce yedeklenir. Müziğin ve kararların sende kalır.',style='Muted.TLabel').pack(anchor='w',pady=4)
 
     def build_playlists(self):
         f=self.tabs['Playlist’ler'];bar=ttk.Frame(f);bar.pack(fill='x')
@@ -589,6 +626,7 @@ class App:
         self.fill(self.backup_tree,[(v['playlist'].get('name',''),len(v['entries']),d[:19]) for k,v,d in backups])
         rules=self.store.list('rule');self.rule_records=rules;self.fill(self.rule_tree,[(v['name'],v.get('category','Tümü'),v.get('artist',''),v.get('tag',''),v.get('limit',0)) for k,v,d in rules])
         self.summary.set('Hesap: %s\nKayıtlı çalışma: %s · Etiketli parça: %s · Yedek: %s · İşlem: %s'%(self.store.account,len(self.store.list('workspace')),len(self.store.list('label')),len(backups),len(ops)))
+        for key,var in self.stat_vars.items():var.set(str(len(self.playlists) if key=='playlists' else len(self.store.list(key))))
 
     def build_rules(self):
         f=self.tabs['Kurallar'];ttk.Label(f,text='Kaynak listeleri seçin. Kurallar yalnızca kendi etiketlerinizi ve erişilebilir parça bilgilerini kullanır.').pack(anchor='w')
@@ -643,6 +681,7 @@ class App:
     def logout(self):
         if self.active or not self.jobs.empty():raise ValueError('Önce işlemleri tamamlayın.')
         self.api.vault.clear();self.api.session={};self.api.user_id=None;self.account_text.set('Bağlantı kapalı · Yerel hesap: '+self.store.account)
+        self.connect_button.configure(text='Spotify’a bağlan',state='normal')
 
     def check_version(self):
         # The repository is private; use the authenticated browser instead of
@@ -667,7 +706,7 @@ if __name__=='__main__':
     if args.smoke_test:root.withdraw()
     application=App(root,args.data_dir)
     if args.demo:
-        root.title('Spotify Playlist Manager · 4.0 · Örnek veri')
+        root.title('Playlist Studio · Spotify Manager 4.1 · Örnek veri')
         application.set_playlists([{'id':'demoMoving','name':'Hareketli — Örnek'},{'id':'demoSlow','name':'Slow — Örnek'}])
         application.store.put('playlist-meta','demoMoving',{'category':'Hareketli','folder':'Günlük','note':'Örnek çalışma; Spotify’a bağlı değil'})
         application.store.put('playlist-meta','demoSlow',{'category':'Slow','folder':'Akşam','note':''})
@@ -675,7 +714,7 @@ if __name__=='__main__':
         application.loaded_tracks=[{'uri':'spotify:track:demo%s'%i,'name':name,'type':'track','artists':[{'name':artist}],'album':{'name':'Örnek albüm'},'duration_ms':duration} for i,(name,artist,duration) in enumerate([('Örnek Hareketli Parça','Sanatçı A',185000),('Örnek Slow Parça','Sanatçı B',240000),('İncelenecek Parça','Sanatçı C',210000)])]
         for i,category in enumerate(['Hareketli','Slow','Belirsiz']):application.store.put('label','spotify:track:demo%s'%i,{'category':category,'tags':'örnek','note':'Sınıflandırma örneği'})
         application.render_playlists();application.render_tracks();application.render_categories();application.refresh_local()
-        application.notebook.select(application.tabs['Hareketli / Slow'])
+        application.notebook.select(application.tabs['Ana Sayfa'])
     if args.smoke_test:
         root.update_idletasks()
         Path(args.smoke_test).write_text(json.dumps({'version':VERSION,'tabs':len(application.notebook.tabs()),'status':'ok'}),encoding='utf-8')

@@ -1,4 +1,4 @@
-# v4.0 teslim durumu — 21 Ekim 2026
+# v4.1 teslim durumu — 21 Ekim 2026
 
 ## Uygulandı
 
@@ -21,11 +21,11 @@
 
 ## Doğrulandı
 
-- 49 otomatik test; 31 eski yanlış eşleşme alt örneği dahil.
+- 53 otomatik test; 31 eski yanlış eşleşme alt örneği dahil.
 - Windows DPAPI şifreleme/geri okuma ve kullanıcı verilerinin hesap ayrımı.
 - Başarısız hedef eklemesinde kaynağın silinmemesi; kısmi işlemin günlüğü.
 - İptal ve devam, filtre altında seçim koruma, eski hedefe ekleme engeli.
-- Windows EXE açılışı: sürüm 4.0.0, sekme sayısı 8, normal çıkış.
+- Windows EXE açılışı: sürüm 4.1.0, sekme sayısı 8, normal çıkış.
 - Gerçek pencere örnek verilerle görüntülendi.
 
 ## Dış erişim / sonraki ürün aşaması
@@ -34,10 +34,11 @@
   yapılmadı. Testlerde hesap üzerinde gerçek değişiklik oluşturulmadı.
 - Otomatik tempo/enerji sınıflandırması etkin değil; kullanıcı etiketleri esas.
 - Kişiye özel öneri/AI sistemi kurulmadı; Spotify içerikleri bir modele gönderilmez.
-- Albüm kapaklarının tablo içinde gösterimi ve gelişmiş görsel tema bu teslimde yok.
+- Özgün koyu tema, sol menü, ana sayfa kartları ve kategori renkleri uygulandı. Albüm kapaklarının tablo içinde gösterimi henüz yok.
 - Windows EXE taşınabilir pakettir; imzalı kurulum sihirbazı ve otomatik güncelleme
   kurulumu yok. Sürüm sayfası tarayıcıda açılır.
 - Diğer müzik servisleri, bulut eşitleme ve herkese açık çok kullanıcılı dağıtım
   ayrıca servis erişimi ve ürün kararı gerektirir.
 
 Bu dosya kapsamın tamamının canlı ortamda doğrulandığı anlamına gelmez.
+

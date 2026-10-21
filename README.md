@@ -1,4 +1,4 @@
-# Spotify Playlist Manager 4.0
+# Playlist Studio · Spotify Playlist Manager 4.1
 
 Playlist yönetimi, karşılaştırma, aktarım, yedekleme ve kişisel Hareketli/Slow
 düzenlemesi için Windows masaüstü uygulaması.
@@ -81,7 +81,7 @@ etiket ve yedekler Spotify hesabına göre ayrılır. Yerel veritabanının tama
 python -B -m unittest discover -s tests -v
 ```
 
-49 otomatik test başarılıdır. Bunlar 31 eski yanlış eşleştirme örneğinin
+53 otomatik test başarılıdır. Bunlar 31 eski yanlış eşleştirme örneğinin
 reddedilmesini de kapsar. Spotify yanıtları taklit edilmiştir.
 Windows EXE açılışı ve sekmeler örnek verilerle kontrol edilmiştir.
 Canlı Spotify girişi ve gerçek playlist değişiklikleri henüz doğrulanmamıştır.
@@ -105,3 +105,4 @@ Teslim kapsamı ve kalan doğrulama: [DURUM.md](DURUM.md).
 - [Playlist oluşturma](https://developer.spotify.com/documentation/web-api/reference/create-playlist)
 - [Playlist öğesi çıkarma](https://developer.spotify.com/documentation/web-api/reference/remove-items-playlist)
 - [Audio Features — kullanımdan kaldırılmış uç nokta](https://developer.spotify.com/documentation/web-api/reference/get-audio-features)
+
