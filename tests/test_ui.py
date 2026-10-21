@@ -24,6 +24,33 @@ class DesktopTests(unittest.TestCase):
 
     def test_eight_tabs_and_local_start(self):self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_sidebar_selects_actual_workspace(self):
+        a=self.app;a.navigation['Hareketli / Slow'].invoke();self.root.update_idletasks()
+        a.navigation_changed()
+        self.assertEqual(a.notebook.select(),str(a.tabs['Hareketli / Slow']))
+        self.assertEqual(a.page_title.get(),'Hareketli / Slow')
+
+    def test_dark_theme_uses_high_contrast_selection(self):
+        from ui import SURFACE, TEXT
+        self.assertEqual(self.app.style.lookup('Treeview','background'),SURFACE)
+        self.assertEqual(self.app.style.lookup('Treeview','foreground'),TEXT)
+
+    def test_dashboard_counts_follow_saved_labels(self):
+        a=self.app;a.store.put('label','spotify:track:extra',{'category':'Slow'})
+        a.refresh_local();self.assertEqual(a.stat_vars['label'].get(),'1')
+
+    def test_connected_button_and_logout_state(self):
+        a=self.app
+        self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
+        with patch.object(a,'submit') as submit,patch.object(a,'refresh'):
+            a.connect()
+            submit.call_args.args[2]({'id':'test-account','display_name':'Test'})
+        self.assertEqual(a.connect_button.cget('text'),'✓ Bağlı')
+        self.assertIn('disabled',a.connect_button.state())
+        a.logout()
+        self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
+        self.assertNotIn('disabled',a.connect_button.state())
+
     def test_category_labels_persist_and_conflicts_render(self):
         a=self.app;a.loaded_tracks=[track(1),track(2)];a.loaded_pid='x'
         a.store.put('playlist-meta','x',{'category':'Hareketli'});a.render_categories()
