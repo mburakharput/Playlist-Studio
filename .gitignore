@@ -1,8 +1,11 @@
 __pycache__/
 *.py[cod]
 .venv/
-venv/
-.env
-.env.*
-!.env.example
-*.log
+data/
+*.sqlite3*
+*.dpapi
+settings.json
+build/
+dist/
+*.spec
+.env*

@@ -2,8 +2,8 @@
 cd /d "%~dp0"
 where py >nul 2>nul
 if errorlevel 1 (
- python spotify_playlist_manager_v3.3.py
+  python app.py
 ) else (
- py -3 spotify_playlist_manager_v3.3.py
+  py -3 app.py
 )
 if errorlevel 1 pause
