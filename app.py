@@ -38,7 +38,7 @@ class App:
         self.events=queue.Queue();self.jobs=queue.Queue();self.active=False;self.active_title='';self.closed=False;self.closing=False
         self.playlists=[];self.loaded_tracks=[];self.loaded_pid=None;self.results=[];self.workspace=None
         self.catalog={};self.visible_results=[];self.track_view=[];self.history_ids=[];self.backup_ids=[]
-        root.title('Playlist Studio 4.3')
+        root.title('Playlist Studio '+VERSION)
         screen_width=root.winfo_screenwidth();screen_height=root.winfo_screenheight()
         min_width=min(900,max(520,screen_width-40));min_height=min(620,max(420,screen_height-80))
         width=min(1440,max(min_width,screen_width-80));height=min(900,max(min_height,screen_height-80))
@@ -957,10 +957,7 @@ class App:
         self.onboarding_button.configure(text='Spotify’a bağlan',state='normal')
 
     def check_version(self):
-        # The repository is private; use the authenticated browser instead of
-        # asking for another credential or persisting a GitHub token.
-        webbrowser.open('https://github.com/mburakharput/spotify-playlist-manager/releases')
-        messagebox.showinfo('Sürüm kontrolü','Kurulu sürüm: '+VERSION+'\nGitHub sürümleri tarayıcıda açıldı. Otomatik kurulum yapılmaz.')
+        self.update_button.invoke()
 
     def close(self):
         if self.closed or self.closing:return
