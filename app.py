@@ -964,7 +964,7 @@ class App:
         return True
 
     def check_version(self):
-        self.update_button.invoke()
+        self.update_button.check_updates()
 
     def close(self):
         if self.closed or self.closing:return
