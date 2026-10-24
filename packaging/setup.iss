@@ -6,8 +6,10 @@ AppId=PlaylistStudio.Desktop
 AppName=PlaylistStudio
 AppVersion={#AppVersion}
 AppPublisher=mburakharput
-DefaultDirName={localappdata}\Programs\PlaylistStudio
-PrivilegesRequired=lowest
+DefaultDirName={autopf}\PlaylistStudio
+PrivilegesRequired=admin
+UsePreviousAppDir=no
+DisableDirPage=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
@@ -25,4 +27,4 @@ Source: "..\dist\PlaylistStudio\*"; DestDir: "{app}"; Flags: ignoreversion recur
 [Icons]
 Name: "{autoprograms}\PlaylistStudio"; Filename: "{app}\PlaylistStudio.exe"
 [Run]
-Filename: "{app}\PlaylistStudio.exe"; Description: "{cm:LaunchProgram,PlaylistStudio}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\PlaylistStudio.exe"; Description: "{cm:LaunchProgram,PlaylistStudio}"; Flags: nowait postinstall skipifsilent runasoriginaluser
