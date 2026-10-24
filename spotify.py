@@ -21,6 +21,11 @@ SCOPES = 'playlist-read-private playlist-read-collaborative playlist-modify-publ
 class Cancelled(Exception): pass
 
 
+class SpotifyError(RuntimeError):
+    def __init__(self,message,status):
+        super().__init__(message);self.status=status
+
+
 class Control:
     def __init__(self):
         self.cancelled = threading.Event()
@@ -120,7 +125,7 @@ class Spotify:
                 if method=='GET' and exc.code in (500,502,503,504) and attempts<2:
                     attempts+=1;self.control.wait(attempts);continue
                 messages={403:'Bu işlem için Spotify izni veya uygulama erişimi yok.',404:'Spotify kaydı bulunamadı.',429:'Spotify istek sınırı. Bir süre sonra tekrar deneyin.'}
-                raise RuntimeError(messages.get(exc.code,'Spotify HTTP %s. İşlemin sonucunu playlist üzerinden kontrol edin.'%exc.code)) from None
+                raise SpotifyError(messages.get(exc.code,'Spotify HTTP %s. İşlemin sonucunu playlist üzerinden kontrol edin.'%exc.code),exc.code) from None
             except (urllib.error.URLError,TimeoutError) as exc:
                 if method=='GET' and attempts<2:
                     attempts+=1;self.control.wait(attempts);continue

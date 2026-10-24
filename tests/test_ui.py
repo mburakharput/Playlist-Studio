@@ -1,4 +1,5 @@
 import tempfile
+import threading
 import time
 import tkinter as tk
 import unittest
@@ -14,7 +15,11 @@ class DesktopTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory(dir=Path.cwd())
         self.root=tk.Tk();self.root.withdraw();self.app=App(self.root,self.tmp.name)
     def tearDown(self):
-        self.app.close();self.tmp.cleanup()
+        self.app.close()
+        deadline=time.monotonic()+3
+        while not self.app.closed and time.monotonic()<deadline:
+            self.root.update();time.sleep(.01)
+        self.tmp.cleanup()
 
     def pump(self):
         end=time.monotonic()+3
@@ -39,6 +44,26 @@ class DesktopTests(unittest.TestCase):
         a=self.app;a.store.put('label','spotify:track:extra',{'category':'Slow'})
         a.refresh_local();self.assertEqual(a.stat_vars['label'].get(),'1')
 
+    def test_playlist_favorites_filter_and_sort(self):
+        a=self.app;a.api.user_id='me';a.set_playlists([{'id':'b','name':'Zebra','owner':{'id':'someone'}},{'id':'a','name':'Alpha','owner':{'id':'me'},'tracks':{'total':42}}])
+        a.store.put('playlist-meta','a',{'favorite':True,'last_opened':20})
+        a.favorites_only.set(True);a.render_playlists()
+        self.assertEqual([p['id'] for p in a.playlist_view],['a'])
+        a.favorites_only.set(False);a.playlist_sort.set('Ad (A-Z)');a.render_playlists()
+        self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
+        a.playlist_scope.set('Sahip olduklarım');a.render_playlists()
+        self.assertEqual([p['id'] for p in a.playlist_view],['a'])
+        a.playlist_scope.set('Tüm listeler');a.playlist_sort.set('Parça sayısı');a.render_playlists()
+        self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
+
+    def test_track_table_shows_original_playlist_positions(self):
+        a=self.app;a.loaded_tracks=[dict(track(1,'One'),_playlist_position=3),dict(track(2,'Two'),_playlist_position=7)]
+        a.loaded_entry_count=8;a.render_tracks()
+        self.assertEqual([a.track_tree.item(iid,'values')[0] for iid in a.track_tree.get_children()],['4','8'])
+        a.track_tree.selection_set('1');a.update_track_selection()
+        self.assertIn('1 parça seçili',a.track_selection_status.get())
+        a.track_filter.set('One');self.assertEqual(len(a.track_tree.get_children()),1)
+
     def test_connected_button_and_logout_state(self):
         a=self.app
         self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
@@ -47,9 +72,11 @@ class DesktopTests(unittest.TestCase):
             submit.call_args.args[2]({'id':'test-account','display_name':'Test'})
         self.assertEqual(a.connect_button.cget('text'),'✓ Bağlı')
         self.assertIn('disabled',a.connect_button.state())
+        self.assertIn('disabled',a.onboarding_button.state())
         a.logout()
         self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
         self.assertNotIn('disabled',a.connect_button.state())
+        self.assertNotIn('disabled',a.onboarding_button.state())
 
     def test_category_labels_persist_and_conflicts_render(self):
         a=self.app;a.loaded_tracks=[track(1),track(2)];a.loaded_pid='x'
@@ -74,11 +101,36 @@ class DesktopTests(unittest.TestCase):
         a.new_workspace([]);a.workspace['playlist_id']='original'
         with self.assertRaisesRegex(ValueError,'Hedef değişti'):a.add_results()
 
+    def test_partial_add_can_be_selected_for_safe_undo(self):
+        a=self.app;a.history_ids=['partial'];a.store.put('operation','partial',{'id':'partial','action':'Ekle','status':'Durdu; canlı listeyi kontrol edin','added':['spotify:track:1'],'target':'target'})
+        a.history_tree.insert('','end',iid='0',values=('Ekle','Durdu',1,0,'now'));a.history_tree.selection_set('0')
+        with patch('app.messagebox.askyesno',return_value=True),patch.object(a,'submit') as submit:a.undo_operation()
+        self.assertEqual(submit.call_args.args[0],'İşlemi geri al')
+
     def test_worker_runs_serially_and_skips_old_account(self):
         a=self.app;out=[]
         a.submit('one',lambda:out.append(1),connected=False)
         a.submit('two',lambda:out.append(2),connected=False);self.pump()
         self.assertEqual(out,[1,2])
+
+    def test_close_waits_for_worker_before_closing_store(self):
+        a=self.app;started=threading.Event();release=threading.Event()
+        def task():
+            started.set();release.wait(2)
+        a.submit('slow operation',task,connected=False)
+        deadline=time.monotonic()+2
+        while not started.is_set() and time.monotonic()<deadline:
+            self.root.update();time.sleep(.01)
+        self.assertTrue(started.is_set())
+        a.close()
+        self.assertTrue(a.closing)
+        self.assertTrue(self.root.winfo_exists())
+        self.assertEqual(a.store.get('missing','record'),None)
+        release.set()
+        deadline=time.monotonic()+2
+        while not a.closed and time.monotonic()<deadline:
+            self.root.update();time.sleep(.01)
+        self.assertTrue(a.closed)
 
     def test_encrypted_vault_roundtrip(self):
         vault=TokenVault(Path(self.tmp.name)/'test.dpapi');vault.save({'refresh_token':'test-secret'})

@@ -168,8 +168,8 @@ class Library:
         try:
             for i in range(0,len(pending),100):
                 batch=pending[i:i+100]
-                self.api.request('/playlists/'+pid+'/items','POST',{'uris':batch})
-                job['added'].extend(batch);self.store.put('operation',job['id'],job)
+                result=self.api.request('/playlists/'+pid+'/items','POST',{'uris':batch})
+                job['added'].extend(batch);job['snapshot_after']=result.get('snapshot_id');self.store.put('operation',job['id'],job)
             job['status']='Tamamlandı';return job
         except Exception:
             job['status']='Durdu; canlı listeyi kontrol edin';raise
@@ -235,15 +235,89 @@ class Library:
         original=self.store.get('operation',operation_id)
         if not original or original['action']!='Ekle' or original.get('undone'): raise ValueError('Bu işlem geri alınamaz; yedekten yeni liste oluşturabilirsiniz.')
         pending=[u for u in original['added'] if u not in original.get('undo_removed',[])]
-        self.snapshot(original['target'])
+        current=self.snapshot(original['target'])
+        expected=original.get('undo_snapshot',original.get('snapshot_after'))
+        if expected and current['playlist'].get('snapshot_id')!=expected:
+            raise ValueError('Playlist ekleme işleminden sonra değişmiş. Başka değişiklikleri silmemek için geri alma durduruldu.')
+        snapshot_id=current['playlist'].get('snapshot_id')
         try:
             for i in range(0,len(pending),100):
                 batch=pending[i:i+100]
-                self.api.request('/playlists/'+original['target']+'/items','DELETE',{'items':[{'uri':u} for u in batch]})
+                result=self.api.request('/playlists/'+original['target']+'/items','DELETE',{'items':[{'uri':u} for u in batch],'snapshot_id':snapshot_id})
                 original.setdefault('undo_removed',[]).extend(batch)
+                snapshot_id=result.get('snapshot_id')
+                original['undo_snapshot']=snapshot_id
                 self.store.put('operation',operation_id,original)
             original['undone']=True;original['status']='Geri alındı'
         finally:self.store.put('operation',operation_id,original)
+
+    def remove_positions(self, pid, positions):
+        positions=sorted(set(positions))
+        if not positions:raise ValueError('Çıkarılacak parça seçin.')
+        if len(positions)>100:raise ValueError('Bir seferde en fazla 100 parça çıkarılabilir.')
+        backup=self.snapshot(pid);entries=backup['entries']
+        if any(not isinstance(position,int) or position<0 or position>=len(entries) for position in positions):
+            raise ValueError('Seçilen parçaların konumu playlist ile eşleşmiyor. Listeyi yeniden açın.')
+        selected=[track_from_entry(entries[position]) for position in positions]
+        if any(not valid_uri(track.get('uri')) for track in selected):
+            raise ValueError('Yerel veya erişilemeyen kayıt seçimi çıkarılamıyor.')
+        grouped={}
+        for position,track in zip(positions,selected):grouped.setdefault(track['uri'],[]).append(position)
+        job=self.journal('Çıkar',target=pid,backup=backup['id'],positions=positions,removed=[track['uri'] for track in selected],undo_positions=[])
+        try:
+            result=self.api.request('/playlists/'+pid+'/items','DELETE',{'items':[{'uri':uri,'positions':indexes} for uri,indexes in grouped.items()],'snapshot_id':backup['playlist'].get('snapshot_id')})
+            job['snapshot_after']=result.get('snapshot_id');job['status']='Tamamlandı';return job
+        except Exception:
+            job['status']='Çıkarma sonucu belirsiz; canlı listeyi kontrol edin';raise
+        finally:self.store.put('operation',job['id'],job)
+
+    def move_range(self, pid, start, length, insert_before):
+        backup=self.snapshot(pid);entries=backup['entries'];count=len(entries)
+        if any(not valid_uri(track_from_entry(entry).get('uri')) for entry in entries):
+            raise ValueError('Yerel, erişilemeyen veya şarkı dışı kayıt içeren listede sıra değiştirilemiyor.')
+        if length<1 or start<0 or start+length>count or insert_before<0 or insert_before>count:
+            raise ValueError('Seçilen parça konumu artık geçerli değil. Listeyi yeniden açın.')
+        if start<=insert_before<=start+length:raise ValueError('Parça zaten bu sırada.')
+        job=self.journal('Sıralama',target=pid,backup=backup['id'],range_start=start,range_length=length,insert_before=insert_before)
+        try:
+            result=self.api.request('/playlists/'+pid+'/items','PUT',{'range_start':start,'range_length':length,'insert_before':insert_before,'snapshot_id':backup['playlist'].get('snapshot_id')})
+            job['snapshot_after']=result.get('snapshot_id');job['status']='Tamamlandı';return job
+        except Exception:
+            job['status']='Sıralama sonucu belirsiz; canlı listeyi kontrol edin';raise
+        finally:self.store.put('operation',job['id'],job)
+
+    def undo_edit(self, operation_id):
+        original=self.store.get('operation',operation_id)
+        if not original or original.get('undone'):raise ValueError('Bu işlem geri alınamıyor.')
+        if original['action']=='Ekle':return self.undo_add(operation_id)
+        if original['action'] not in ('Çıkar','Sıralama') or original.get('status')!='Tamamlandı':
+            raise ValueError('Bu işlem güvenli biçimde otomatik geri alınamıyor.')
+        backup=self.store.get('backup',original['backup'])
+        if not backup:raise ValueError('İşlem öncesi yedek bulunamadı.')
+        current=self.api.playlist(original['target']).get('snapshot_id')
+        expected=original.get('undo_snapshot',original.get('snapshot_after'))
+        if not expected or current!=expected:raise ValueError('Playlist bu işlemden sonra değişmiş. Başka değişiklikleri ezmemek için otomatik geri alma durduruldu.')
+        if original['action']=='Çıkar':
+            entries=backup['entries']
+            try:
+                for position in original['positions']:
+                    if position in original.get('undo_positions',[]):continue
+                    uri=track_from_entry(entries[position]).get('uri')
+                    result=self.api.request('/playlists/'+original['target']+'/items','POST',{'uris':[uri],'position':position})
+                    original.setdefault('undo_positions',[]).append(position)
+                    original['undo_snapshot']=result.get('snapshot_id');self.store.put('operation',operation_id,original)
+            except Exception:
+                original['status']='Geri alma kısmi; canlı listeyi kontrol edin';raise
+        else:
+            start=original['range_start'];length=original['range_length'];target=original['insert_before']
+            moved_start=target if target<start else target-length
+            restore_before=start+length if target<start else start
+            try:
+                result=self.api.request('/playlists/'+original['target']+'/items','PUT',{'range_start':moved_start,'range_length':length,'insert_before':restore_before,'snapshot_id':current})
+                original['undo_snapshot']=result.get('snapshot_id')
+            except Exception:
+                original['status']='Geri alma sonucu belirsiz; canlı listeyi kontrol edin';raise
+        original['undone']=True;original['status']='Geri alındı';self.store.put('operation',operation_id,original)
 
     def scan(self, workspace, progress=lambda *a:None):
         pid=workspace['playlist_id']
