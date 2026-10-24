@@ -1,1 +1,1 @@
-CONFIG = {"version":"4.3.2","repository":"mburakharput/uygulama-guncellemeleri","asset_prefix":"PlaylistStudio","publisher_thumbprints":[],"tag_prefix":"PlaylistStudio-v"}
+CONFIG = {'version': '4.3.3', 'repository': 'mburakharput/uygulama-guncellemeleri', 'asset_prefix': 'PlaylistStudio', 'tag_prefix': 'PlaylistStudio-v', 'signing_public_key': '89827de7d64c2802ffc7095d3df77d92c0408090e494f02e98c2a58268fac304'}
