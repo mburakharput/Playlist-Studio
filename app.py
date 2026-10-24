@@ -18,7 +18,8 @@ from library import Library, CATEGORIES, artists, unique, compare, duplicate_rep
 from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT
 from organizer import Organizer, PRESETS
 
-VERSION='4.3.1'
+from update_config import CONFIG
+VERSION=CONFIG['version']
 ASSETS=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'assets'
 
 
@@ -87,7 +88,7 @@ class App:
         from update_ui import install_tk
         from update_config import CONFIG
         import release_updater
-        self.update_button=install_tk(root,CONFIG,release_updater)
+        self.update_button=install_tk(root,CONFIG,release_updater,close_for_update=self.close_for_update,auto_check=getattr(sys,'frozen',False))
         self.worker_thread=threading.Thread(target=self.worker,daemon=True);self.worker_thread.start();self.drain_after=root.after(80,self.drain)
 
     def safe(self, function):
@@ -956,8 +957,14 @@ class App:
         self.onboarding_text.set('Spotify’a bağlanarak listelerini yükle; istersen bağlantı olmadan yerel çalışmalarını sürdür.')
         self.onboarding_button.configure(text='Spotify’a bağlan',state='normal')
 
+    def close_for_update(self):
+        if self.active or not self.jobs.empty() or self.closing:
+            raise ValueError('Devam eden işlemin tamamlanmasını bekleyip tekrar güncelleştirin.')
+        self.close()
+        return True
+
     def check_version(self):
-        self.update_button.invoke()
+        self.update_button.check_updates()
 
     def close(self):
         if self.closed or self.closing:return
