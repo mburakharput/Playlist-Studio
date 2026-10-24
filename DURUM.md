@@ -1,9 +1,13 @@
-# v4.1 teslim durumu — 21 Ekim 2026
+# v4.3 teslim durumu — 21 Ekim 2026
 
 ## Uygulandı
 
 - Sekiz sekmeli Türkçe masaüstü arayüzü; tablo arama, kaydırma ve çoklu seçim.
 - Playlist oluşturma, ad/açıklama ve kapak yükleme, kopyalama, yerel klasör/not.
+- Playlist sabitleme; sahiplik/kategori filtreleri; ad, son açılma ve parça sayısına göre sıralama.
+- Seçili parçaları çıkarma, bitişik parçaları yukarı/aşağı taşıma, başka listeye kopyalama/taşıma.
+- Snapshot kontrollü işlem öncesi yedek ve ekleme/çıkarma/sıralama için geri alma.
+- İş kuyruğu penceresi, ana sayfada ilk kullanım kısayolu, küçük ekrana uyumlu başlangıç boyutu.
 - Çoklu playlist karşılaştırması: tekrarsız birleşim, ortak, fark.
 - CSV/TSV/TXT/XLSX içe aktarma; sütun eşleme ve atlanan satır bildirimi.
 - CSV/TSV/XLSX ve eşleştirme sonucu dışa aktarma.
@@ -16,23 +20,25 @@
 - Kategori/sanatçı/etiket/süre/sayı kuralı ve yeni liste oluşturma.
 - PKCE, token yenileme, Windows DPAPI ile oturum saklama.
 - İşlem kuyruğu, duraklat/devam/iptal; sınırlı GET tekrarları ve kota hata ayrımı.
+- Kapatma sırasında etkin işin bitmesini bekleme ve güvenli veritabanı kapatması.
 - Python gerektirmeyen Windows EXE ve kaynak kod paketi.
 - Ürün planı, kullanım kılavuzu ve bu durum dosyası kalıcı olarak kaydedildi.
 
 ## Doğrulandı
 
-- 53 otomatik test; 31 eski yanlış eşleşme alt örneği dahil.
+- 85 otomatik test; 31 eski yanlış eşleşme alt örneği dahil.
 - Windows DPAPI şifreleme/geri okuma ve kullanıcı verilerinin hesap ayrımı.
 - Başarısız hedef eklemesinde kaynağın silinmemesi; kısmi işlemin günlüğü.
 - İptal ve devam, filtre altında seçim koruma, eski hedefe ekleme engeli.
-- Windows EXE açılışı: sürüm 4.1.0, sekme sayısı 8, normal çıkış.
+- Windows EXE açılışı: sürüm 4.3.0, sekme sayısı 8, smoke test başarılı.
 - Gerçek pencere örnek verilerle görüntülendi.
 
 ## Dış erişim / sonraki ürün aşaması
 
 - Gerçek Spotify hesabında uçtan uca giriş ve ekleme/taşıma/geri alma testi
   yapılmadı. Testlerde hesap üzerinde gerçek değişiklik oluşturulmadı.
-- Otomatik tempo/enerji sınıflandırması etkin değil; kullanıcı etiketleri esas.
+- Otomatik tempo/enerji önerisi eklendi; Spotify Audio Features erişimine bağlıdır.
+  Gerçek hesapta veri erişimi doğrulanmadı; eksik veriler Belirsiz kalır.
 - Kişiye özel öneri/AI sistemi kurulmadı; Spotify içerikleri bir modele gönderilmez.
 - Özgün koyu tema, sol menü, ana sayfa kartları ve kategori renkleri uygulandı. Albüm kapaklarının tablo içinde gösterimi henüz yok.
 - Windows EXE taşınabilir pakettir; imzalı kurulum sihirbazı ve otomatik güncelleme
@@ -42,3 +48,39 @@
 
 Bu dosya kapsamın tamamının canlı ortamda doğrulandığı anlamına gelmez.
 
+
+## 4.3: playlist düzenleme kolaylıkları
+
+Playlist listesinde sabitleme, sahip/ortak filtreleri, kategori filtresi, ad/parça
+sayısı/son açılma sıralaması bulunur. Parça tablosu Spotify'daki özgün konumu
+gösterir; seçili parçalar çıkarılabilir, başka listeye kopyalanabilir/taşınabilir
+ve bitişik seçimler yukarı/aşağı alınabilir. `Ctrl+F` aramayı açar; `Alt+Yukarı`
+ve `Alt+Aşağı` sıra değiştirir. Geri alma yalnızca işlem sonrası snapshot aynıysa
+uygulanır; yerel/erişilemeyen kayıt bulunan listelerde sıra değişikliği engellenir.
+
+İş kuyruğu ayrı pencerede etkin ve bekleyen işleri gösterir. İlk kullanım bağlantı
+kısayolu ana sayfada, akıllı koleksiyon kuralları kısayolu da ana ekrandadır.
+
+## 4.2: otomatik tarama ve Playlist Studio kimliği
+
+Windows dosya adı `PlaylistStudio.exe`; pencere, dosya özellikleri ve uygulama
+simgesi Playlist Studio adını kullanır. Özgün mint/antrasit logo `assets/` içindedir.
+Eski veri klasörü aynı kalır; mevcut kayıtlar bu isim değişikliğiyle kaybolmaz.
+
+Playlist’ler ekranında bir kaynak seçin; Hareketli / Slow ekranında “Listeyi
+otomatik tara” seçeneğini kullanın. Tempo, enerji ve dans edilebilirlik verisiyle
+Hareketli, Slow, Arada önerileri çıkarılır. Bunlar kesin müzik türü tespiti değildir;
+raporda nedeni görünür, kategori elle düzeltilebilir. Kişisel etiketler önceliklidir.
+Eksik veri Belirsiz kalır. Tarama tek başına playlist değiştirmez.
+
+Raporda kategori seçildiğinde size ait veya ortak çalışılabilir mevcut listeler
+kişisel kategori, liste adı ve önbellekteki kategori dağılımına göre önerilir.
+Liste adları şarkı kategorisi belirlemek için kullanılmaz. Yeni özel liste isteğe
+bağlıdır; Uygula ve son onaydan sonra oluşturulur. Varsayılan kopyalamadır;
+kaynaktan çıkarma için taşıma kutusu ayrıca seçilmelidir.
+
+Spotify Audio Features uç noktası kullanımdan kaldırılmıştır; yeni veya kısıtlı
+uygulamalarda erişim olmayabilir. 403/404/410 durumunda açıklama gösterilir,
+manuel etiketler korunur, veri olmayan parçalar tahminle doldurulmaz.
+Kaynak: https://developer.spotify.com/documentation/web-api/reference/get-several-audio-features
+Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanmadı.

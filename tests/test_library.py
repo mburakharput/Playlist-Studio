@@ -13,21 +13,32 @@ def track(i, title='Song', artist='Artist'):
 
 class FakeAPI:
     def __init__(self):
-        self.lists={'source':[track(1),track(2)],'target':[track(2)]};self.writes=[];self.fail=None;self.control=Control()
-    def playlist(self,pid):return {'id':pid,'name':pid,'snapshot_id':'s1'}
+        self.lists={'source':[track(1),track(2)],'target':[track(2)]};self.writes=[];self.fail=None;self.control=Control();self.snapshot_id='s1'
+    def playlist(self,pid):return {'id':pid,'name':pid,'snapshot_id':self.snapshot_id}
     def entries(self,pid):return [{'item':t} for t in self.lists[pid]]
     def tracks(self,pid):return self.lists[pid]
-    def create(self,name):
+    def create(self,name,description=''):
         self.lists[name]=[];return {'id':name,'name':name}
     def request(self,path,method='GET',data=None):
         self.control.check()
         if self.fail and self.fail(path,method,data):raise RuntimeError('network failure')
         if method=='GET':return track(path.split('/')[-1])
         self.writes.append((path,method,data));pid=path.split('/')[2]
-        if method=='POST':self.lists[pid].extend(track(u.split(':')[-1]) for u in data['uris'])
-        if method=='PUT':self.lists[pid]=[track(u.split(':')[-1]) for u in data['uris']]
-        if method=='DELETE':self.lists[pid]=[t for t in self.lists[pid] if t['uri'] not in {v['uri'] for v in data['items']}]
-        return {'snapshot_id':'s2'}
+        if method=='POST':
+            added=[track(u.split(':')[-1]) for u in data['uris']]
+            if 'position' in data:self.lists[pid][data['position']:data['position']]=added
+            else:self.lists[pid].extend(added)
+        if method=='PUT' and 'range_start' not in data:self.lists[pid]=[track(u.split(':')[-1]) for u in data['uris']]
+        if method=='DELETE':
+            positions={i for item in data['items'] for i in item.get('positions',[])}
+            self.lists[pid]=[t for i,t in enumerate(self.lists[pid]) if i not in positions] if positions else [t for t in self.lists[pid] if t['uri'] not in {v['uri'] for v in data['items']}]
+        if method=='PUT' and 'range_start' in data:
+            start=data['range_start'];length=data['range_length'];target=data['insert_before']
+            selected=self.lists[pid][start:start+length];del self.lists[pid][start:start+length]
+            if target>start:target-=length
+            self.lists[pid][target:target]=selected
+        self.snapshot_id='s%d'%(len(self.writes)+1)
+        return {'snapshot_id':self.snapshot_id}
     def search(self,artist,title):return [track(title,title,artist)]
 
 
@@ -120,6 +131,46 @@ class LibraryTests(unittest.TestCase):
         job=self.lib.add('target',[track(1)]);self.lib.undo_add(job['id'])
         self.assertTrue(self.store.get('operation',job['id'])['undone'])
         self.assertEqual(len(self.api.lists['target']),1)
+
+    def test_undo_add_refuses_playlist_changed_after_operation(self):
+        job=self.lib.add('target',[track(1)]);self.api.snapshot_id='external-change'
+        with self.assertRaisesRegex(ValueError,'değişmiş'):self.lib.undo_edit(job['id'])
+        self.assertIn(track(1)['uri'],[item['uri'] for item in self.api.lists['target']])
+
+    def test_partial_multi_batch_undo_can_resume(self):
+        job=self.lib.add('target',[track(i) for i in range(110)]);calls=[]
+        def fail(path,method,data):
+            if method=='DELETE':calls.append(1)
+            return len(calls)==2
+        self.api.fail=fail
+        with self.assertRaises(RuntimeError):self.lib.undo_edit(job['id'])
+        self.api.fail=None;self.lib.undo_edit(job['id'])
+        self.assertTrue(self.store.get('operation',job['id'])['undone'])
+
+    def test_remove_exact_duplicate_position_and_undo(self):
+        self.api.lists['source']=[track(1),track(2),track(1)]
+        job=self.lib.remove_positions('source',[2])
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['1','2'])
+        request=self.api.writes[-1][2]
+        self.assertEqual(request['items'],[{'uri':'spotify:track:1','positions':[2]}])
+        self.lib.undo_edit(job['id'])
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['1','2','1'])
+
+    def test_remove_refuses_stale_positions(self):
+        with self.assertRaisesRegex(ValueError,'konumu'):self.lib.remove_positions('source',[8])
+        self.assertFalse(self.api.writes)
+
+    def test_reorder_is_snapshot_guarded_and_undoable(self):
+        job=self.lib.move_range('source',0,1,2)
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['2','1'])
+        self.assertEqual(self.api.writes[-1][2]['snapshot_id'],'s1')
+        self.lib.undo_edit(job['id'])
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['1','2'])
+
+    def test_reorder_refuses_unavailable_entries(self):
+        self.api.lists['source'].append({'uri':'spotify:local:x'})
+        with self.assertRaisesRegex(ValueError,'Yerel'):self.lib.move_range('source',0,1,2)
+        self.assertFalse(self.api.writes)
 
     def test_scan_resume_and_recheck_existing(self):
         work={'id':'work','playlist_id':'target','inputs':[{'artist':'Artist','title':'One'},{'artist':'Artist','title':'Two'}],'results':[]}
