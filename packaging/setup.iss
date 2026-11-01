@@ -3,9 +3,12 @@
 #endif
 [Setup]
 AppId=PlaylistStudio.Desktop
-AppName=PlaylistStudio
+AppName=Playlist Studio
+UninstallDisplayName=Playlist Studio
 AppVersion={#AppVersion}
 AppPublisher=mburakharput
+VersionInfoCompany=mburakharput
+VersionInfoProductName=Playlist Studio
 DefaultDirName={autopf}\PlaylistStudio
 PrivilegesRequired=admin
 UsePreviousAppDir=no
@@ -35,7 +38,7 @@ Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm
 [Files]
 Source: "..\dist\PlaylistStudio\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{autodesktop}\PlaylistStudio"; Filename: "{app}\PlaylistStudio.exe"; Tasks: desktopicon
-Name: "{autoprograms}\PlaylistStudio"; Filename: "{app}\PlaylistStudio.exe"
+Name: "{autodesktop}\Playlist Studio"; Filename: "{app}\PlaylistStudio.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Playlist Studio"; Filename: "{app}\PlaylistStudio.exe"
 [Run]
-Filename: "{app}\PlaylistStudio.exe"; Description: "{cm:LaunchProgram,PlaylistStudio}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\PlaylistStudio.exe"; Description: "{cm:LaunchProgram,Playlist Studio}"; Flags: nowait postinstall skipifsilent runasoriginaluser
