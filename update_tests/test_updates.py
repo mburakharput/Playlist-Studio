@@ -83,6 +83,40 @@ class Updates(unittest.TestCase):
             target=Path(directory)/'unique';target.mkdir()
             with patch.object(u.tempfile,'mkdtemp',return_value=str(target)),patch.object(u,'open_url',return_value=io.BytesIO(self.body)):
                 result=u.download(self.config,item);self.assertEqual(result.read_bytes(),self.body)
+    def test_signed_custom_installer_name(self):
+        custom='Playlist Studio Custom Setup.exe'
+        self.release['assets'][0]['name']=custom
+        self.release['assets'][0]['browser_download_url']=self.release['assets'][0]['browser_download_url'].replace('App-1.3.0-Setup-x64.exe',custom)
+        custom_record=self.record(name=custom)
+        self.assertEqual(self.signed(manifest=custom_record)['name'],custom)
+
+    def test_signed_installer_name_must_be_safe(self):
+        for invalid in ('../Setup.exe','folder/Setup.exe',r'folder\\Setup.exe','https://example.com/Setup.exe',
+                        'C:Setup.exe','Setup.exe?x=1','..exe','Setup.exe/other',''):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(u.UpdateError):
+                    self.signed(manifest=self.record(name=invalid))
+
+    def test_multiple_matching_installer_assets_rejected(self):
+        self.release['assets'].append(copy.deepcopy(self.release['assets'][0]))
+        with self.assertRaises(u.UpdateError):self.signed()
+
+    def test_installer_name_from_signed_manifest_must_match_asset(self):
+        with self.assertRaises(u.UpdateError):
+            self.signed(manifest=self.record(name='Unexpected-Setup.exe'))
+
+    def test_no_rollback_after_valid_signature(self):
+        self.config['version']='1.3.0'
+        self.assertIsNone(u.candidate(self.config,self.release))
+
+    def test_offline_signing_accepts_custom_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'Custom Playlist Studio.exe'
+            path.write_bytes(self.body)
+            manifest=json.loads(sign.manifest_for(path,'App','App-v','1.3.0'))
+            self.assertEqual(manifest['name'],path.name)
+            self.assertEqual(manifest['version'],'1.3.0')
+
     def test_highest_release_from_mixed_list(self):
         body=__import__('json').dumps([{'tag_name':'Other-v20.0','assets':[]},self.release]).encode()
         with patch.object(u,'open_url',return_value=io.BytesIO(body)),patch.object(u,'_read_small',side_effect=[self.manifest.decode('ascii'),sign.sign(self.seed,self.manifest).hex()]):
