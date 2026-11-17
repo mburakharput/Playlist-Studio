@@ -226,7 +226,7 @@ class DesktopTests(unittest.TestCase):
 
     def test_operation_details_are_read_only_and_show_recovery(self):
         a=self.app
-        a.store.put('backup','recovery',{'entries':[{'item':track(1)}]})
+        a.store.put('backup','recovery',{'id':'recovery','playlist':{'id':'synthetic','name':'Synthetic backup','snapshot_id':'s1'},'entries':[{'item':track(1)}]})
         a.store.put('operation','partial',{'action':'Aynı URI tekrarlarını temizle',
             'status':'Temizlik sonucu belirsiz','written':100,'removed_count':3,'backup':'recovery',
             'added':[],'removed':[]})
