@@ -261,7 +261,7 @@ class Library:
             original['undone']=True;original['status']='Geri alındı'
         finally:self.store.put('operation',operation_id,original)
 
-    def remove_positions(self, pid, positions):
+    def remove_positions(self, pid, positions, expected_at_positions=None):
         positions=sorted(set(positions))
         if not positions:raise ValueError('Çıkarılacak parça seçin.')
         if len(positions)>100:raise ValueError('Bir seferde en fazla 100 parça çıkarılabilir.')
@@ -269,6 +269,10 @@ class Library:
         if any(not isinstance(position,int) or position<0 or position>=len(entries) for position in positions):
             raise ValueError('Seçilen parçaların konumu playlist ile eşleşmiyor. Listeyi yeniden açın.')
         selected=[track_from_entry(entries[position]) for position in positions]
+        if expected_at_positions is not None and (set(expected_at_positions)!=set(positions) or
+                any(selected[index].get('uri')!=expected_at_positions[position]
+                    for index,position in enumerate(positions))):
+            raise ValueError('Playlist önizlemeden sonra değişti. Yanlış parça çıkarılmaması için listeyi yeniden açın.')
         if any(not valid_uri(track.get('uri')) for track in selected):
             raise ValueError('Yerel veya erişilemeyen kayıt seçimi çıkarılamıyor.')
         grouped={}
@@ -281,8 +285,10 @@ class Library:
             job['status']='Çıkarma sonucu belirsiz; canlı listeyi kontrol edin';raise
         finally:self.store.put('operation',job['id'],job)
 
-    def move_range(self, pid, start, length, insert_before):
+    def move_range(self, pid, start, length, insert_before, expected_uris=None):
         backup=self.snapshot(pid);entries=backup['entries'];count=len(entries)
+        if expected_uris is not None and [track_from_entry(entry).get('uri') for entry in entries]!=list(expected_uris):
+            raise ValueError('Playlist önizlemeden sonra değişti. Yanlış sıralama yapılmaması için listeyi yeniden açın.')
         if any(not valid_uri(track_from_entry(entry).get('uri')) for entry in entries):
             raise ValueError('Yerel, erişilemeyen veya şarkı dışı kayıt içeren listede sıra değiştirilemiyor.')
         if length<1 or start<0 or start+length>count or insert_before<0 or insert_before>count:
