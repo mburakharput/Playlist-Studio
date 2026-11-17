@@ -47,7 +47,9 @@ class PlaylistViewController:
         self.fill(self.playlist_tree,rows)
         for index,p in enumerate(self.playlist_view):
             if p['id'] in selected_ids:self.playlist_tree.selection_add(str(index))
-        self.playlist_summary.set('%s playlist gösteriliyor · %s toplam'%(len(rows),len(self.playlists)))
+        selected_count=len(self.playlist_tree.selection())
+        self.playlist_summary.set('%s playlist gösteriliyor · %s toplam · %s seçili'%
+                                  (len(rows),len(self.playlists),selected_count))
 
     @staticmethod
     def playlist_count(playlist):
