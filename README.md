@@ -166,3 +166,7 @@ Bir playlistten diğerine **taşıma** yapılırken önce kaynak yedeklenir, son
 ## Çok parçalı eklemelerde değişiklik kontrolü
 
 100 parçadan büyük ekleme işlerinde her tamamlanmış gruptan sonra Spotify'ın döndürdüğü `snapshot_id` kaydedilir. Sıradaki gruba geçmeden önce playlist'in canlı snapshot kimliğiyle karşılaştırılır. Beklenmeyen değişiklik veya eksik snapshot kimliği varsa yeni yazma isteği gönderilmez; önceki başarılı gruplar işlem günlüğünde kalır ve kullanıcının canlı listeyi kontrol etmesi istenir. Yazma işlemleri otomatik yeniden denenmez. Regresyon testleri `tests/test_library.py` içindedir.
+
+## Çok gruplu playlist geri yükleme güvenliği
+
+Playlist yedeği yeni bir Spotify listesine geri yüklenirken 100 parçalık gruplar kullanılır. İlk başarılı grup sonrası `snapshot_id` kaydedilir; sıradaki grup öncesi yeni listenin canlı snapshot kimliği doğrulanır. Playlist dışarıdan değiştirilirse veya snapshot kimliği eksikse sonraki grup gönderilmez, tamamlanmış parçalar korunur ve işlem **Kısmi geri yükleme** olarak kaydedilir. Başarısız işlem otomatik olarak yeniden başlamaz. Aynı URI tekrarları özgün sırayla korunur. Bu denetimler `tests/test_library.py` içindeki çevrimdışı testlerle kapsanır.
