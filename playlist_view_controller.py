@@ -53,6 +53,15 @@ class PlaylistViewController:
     def playlist_count(playlist):
         return (playlist.get('tracks') or playlist.get('items') or {}).get('total',0)
 
+    def reset_playlist_filters(self):
+        """Restore the default playlist view without changing Spotify data."""
+        self.playlist_filter.set('')
+        self.favorites_only.set(False)
+        self.playlist_sort.set('Spotify sırası')
+        self.playlist_scope.set('Tüm listeler')
+        self.playlist_category_filter.set('Tüm kategoriler')
+        self.render_playlists()
+
     def toggle_favorite(self):
         playlist=self.selected_playlist();meta=self.store.get('playlist-meta',playlist['id'],{})
         meta['favorite']=not meta.get('favorite',False);self.store.put('playlist-meta',playlist['id'],meta);self.render_playlists()
