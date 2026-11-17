@@ -791,11 +791,33 @@ class App(QueueController):
 
     def build_history(self):
         f=self.tabs['Geçmiş ve Yedek'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Yenile',self.refresh_local),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
+        self.buttons(bar,[('Yenile',self.refresh_local),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
         ttk.Label(f,text='Tamamlanan ekleme, çıkarma ve sıra değişiklikleri; playlist sonradan değişmediyse geri alınabilir.').pack(anchor='w')
         self.history_tree=self.tree(f,[('action','İşlem',210),('status','Durum',290),('added','Eklenen',90),('removed','Çıkarılan',90),('date','Tarih (UTC)',200)])
         ttk.Label(f,text='Playlist yedekleri — yerel ses dosyası içermez. Erişilemeyen veya yerel kayıtlar geri yüklenemez.').pack(anchor='w')
         self.backup_tree=self.tree(f,[('name','Playlist',340),('count','Kayıt',100),('date','Tarih (UTC)',200)])
+
+    def backup_database(self):
+        """User-initiated local database copy; no OAuth token or settings export."""
+        from datetime import datetime
+        name='PlaylistStudio-YerelVeri-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.sqlite3'
+        destination=filedialog.asksaveasfilename(
+            parent=self.root,title='Yerel veritabanı için yedek konumu seçin',
+            initialfile=name,defaultextension='.sqlite3',
+            filetypes=[('SQLite veritabanı','*.sqlite3')])
+        if not destination:return
+        target=Path(destination)
+        if target.exists():
+            raise ValueError('Bu konumda dosya zaten var. Yeni bir dosya adı seçin; mevcut yedeklerin üzerine yazılmaz.')
+        if not messagebox.askyesno(
+                'Yerel veritabanını yedekle',
+                'Bu yedek playlist bilgileri ve yerel etiketlerinizi içerir; dosya şifrelenmez. '
+                'Spotify oturum anahtarınız dahil değildir. Güvenli bir klasör seçtiğinizden emin misiniz?',
+                parent=self.root):
+            return
+        def finished(path):
+            messagebox.showinfo('Yedek tamamlandı','Yerel veritabanı yedeği oluşturuldu:\\n'+str(path),parent=self.root)
+        self.submit('Yerel veritabanı yedeği',lambda:self.store.backup_to(target),finished,connected=False)
 
     def backup_selected(self):
         p=self.selected_playlist();self.submit('Playlist yedekle',lambda:self.lib.snapshot(p['id']))
