@@ -43,6 +43,8 @@ def manifest_for(installer,app,tag_prefix,version=None):
     from release_updater import safe_installer_name, UpdateError
     try: safe_installer_name(name)
     except UpdateError as exc: raise SystemExit('Unsafe installer filename.') from exc
+    if not name.startswith(app+'-'):
+        raise SystemExit('Installer name must start with the reviewed application identifier.')
     if not installer.is_file(): raise SystemExit('Installer file does not exist.')
     digest=hashlib.sha256()
     size=0
