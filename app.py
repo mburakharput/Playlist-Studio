@@ -184,7 +184,12 @@ class App(QueueController, PlaylistViewController):
     def selected_playlist(self):
         selected=self.playlist_tree.selection()
         if not selected:raise ValueError('Önce bir playlist seçin.')
-        return self.playlist_view[int(selected[0])]
+        try:
+            index=int(selected[0])
+            if index<0 or index>=len(self.playlist_view):raise ValueError
+            return self.playlist_view[index]
+        except (ValueError,TypeError):
+            raise ValueError('Playlist seçimi güncel değil. Listeyi yenileyip yeniden seçin.') from None
 
     def combo_playlist(self, box):
         i=box.current()
