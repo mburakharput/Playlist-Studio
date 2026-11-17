@@ -739,14 +739,16 @@ class App(QueueController, PlaylistViewController):
         backup_id=operation.get('backup')
         if backup_id:
             backup=self.store.get('backup',backup_id)
-            if backup:
-                lines.append('İşlem öncesi yedek: Kayıtlı ('+str(len(backup.get('entries',[])))+' kayıt)')
+            if backup and isinstance(backup.get('playlist'),dict) and isinstance(backup.get('entries'),list):
+                lines.append('İşlem öncesi yedek: Kayıtlı ('+str(len(backup['entries']))+' kayıt)')
+            elif backup:
+                lines.append('İşlem öncesi yedek: Geçersiz kayıt')
             else:
                 lines.append('İşlem öncesi yedek: Bulunamadı')
         else:lines.append('İşlem öncesi yedek: Bağlantılı kayıt yok')
         if operation.get('status')!='Tamamlandı':
             lines.append('Not: Canlı playlist durumunu kontrol edin. İşlem otomatik tekrar edilmez.')
-        if backup_id and self.store.get('backup',backup_id):
+        if backup_id and backup and isinstance(backup.get('playlist'),dict) and isinstance(backup.get('entries'),list):
             lines.append('Kurtarma: Geçmiş ve Yedek sekmesinde ilgili yedeği seçerek yeni playlist oluşturabilirsiniz.')
         messagebox.showinfo('İşlem ayrıntısı','\n'.join(lines),parent=self.root)
 
@@ -802,8 +804,13 @@ class App(QueueController, PlaylistViewController):
     def restore_backup(self):
         selected=self.backup_tree.selection()
         if not selected:raise ValueError('Yedek seçin.')
-        key=self.backup_ids[int(selected[0])];backup=self.store.get('backup',key)
-        name=simpledialog.askstring('Geri yükle','Yeni playlist adı:',initialvalue=backup['playlist']['name']+' — Geri yüklenen')
+        try:key=self.backup_ids[int(selected[0])]
+        except (ValueError,IndexError):raise ValueError('Yedek seçimi güncel değil. Geçmişi yenileyin.') from None
+        backup=self.store.get('backup',key)
+        if not backup or not isinstance(backup.get('playlist'),dict) or not isinstance(backup.get('entries'),list):
+            raise ValueError('Yedek kaydı eksik veya geçersiz. Geri yükleme başlatılmadı.')
+        name=simpledialog.askstring('Geri yükle','Yeni playlist adı:',
+                                    initialvalue=backup['playlist'].get('name','Playlist')+' — Geri yüklenen')
         if name:self.submit('Yedeği geri yükle',lambda:self.lib.restore(key,name),lambda _:self.refresh())
 
     def undo_operation(self):
@@ -825,13 +832,36 @@ class App(QueueController, PlaylistViewController):
         if self.workspace:
             self.workspace['results']=[];self.results=self.workspace['results'];self.persist_results()
 
+    @staticmethod
+    def selected_record_key(tree, keys):
+        selected=tree.selection()
+        if not selected:return None
+        try:return keys[int(selected[0])]
+        except (ValueError,IndexError,TypeError):return None
+
+    @staticmethod
+    def restore_record_selection(tree, keys, key):
+        if key is None or key not in keys:return
+        index=str(keys.index(key))
+        tree.selection_set(index)
+        tree.focus(index)
+        tree.see(index)
+
     def refresh_local(self):
         if self.closed:return
+        selected_operation=self.selected_record_key(self.history_tree,self.history_ids)
+        selected_backup=self.selected_record_key(self.backup_tree,self.backup_ids)
         self.reload_current_workspace()
         ops=self.store.list('operation');self.history_ids=[k for k,v,d in ops]
-        self.fill(self.history_tree,[(v['action'],v['status'],len(v.get('added',[])),len(v.get('removed',[])),d[:19]) for k,v,d in ops])
+        self.fill(self.history_tree,[(v.get('action','Bilinmiyor'),v.get('status','Bilinmiyor'),
+            len(v.get('added') or []),len(v.get('removed') or []),d[:19]) for k,v,d in ops])
+        self.restore_record_selection(self.history_tree,self.history_ids,selected_operation)
         backups=self.store.list('backup');self.backup_ids=[k for k,v,d in backups]
-        self.fill(self.backup_tree,[(v['playlist'].get('name',''),len(v['entries']),d[:19]) for k,v,d in backups])
+        self.fill(self.backup_tree,[(v.get('playlist',{}).get('name','Yedek bilgisi eksik')
+            if isinstance(v.get('playlist'),dict) else 'Yedek bilgisi eksik',
+            len(v.get('entries') or []) if isinstance(v.get('entries'),list) else 0,d[:19])
+            for k,v,d in backups])
+        self.restore_record_selection(self.backup_tree,self.backup_ids,selected_backup)
         rules=self.store.list('rule');self.rule_records=rules;self.fill(self.rule_tree,[(v['name'],v.get('category','Tümü'),v.get('artist',''),v.get('tag',''),v.get('limit',0)) for k,v,d in rules])
         self.summary.set('Hesap: %s\nKayıtlı çalışma: %s · Etiketli parça: %s · Yedek: %s · İşlem: %s'%(self.store.account,len(self.store.list('workspace')),len(self.store.list('label')),len(backups),len(ops)))
         for key,var in self.stat_vars.items():var.set(str(len(self.playlists) if key=='playlists' else len(self.store.list(key))))
