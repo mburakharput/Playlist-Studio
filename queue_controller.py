@@ -63,6 +63,8 @@ class QueueController:
             state='Duraklatıldı'
         elif active:
             state='Çalışıyor'
+        elif pending:
+            state='Bekliyor'
         else:
             state='Hazır'
         return {'state':state,'active':self.active_title if active else None,
