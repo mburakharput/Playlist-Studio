@@ -56,6 +56,20 @@ class QueueShutdownTests(unittest.TestCase):
         self.assertEqual(App.queue_snapshot(fake)['pending'],[])
         self.assertEqual(jobs.unfinished_tasks,1)
 
+    def test_queue_lines_empty_running_and_pending(self):
+        self.assertEqual(App.queue_lines({'state':'Hazır','active':None,'pending':[]}),
+                         ['Etkin iş yok','Bekleyen iş yok'])
+        self.assertEqual(App.queue_lines({'state':'Duraklatıldı','active':'Download',
+                                          'pending':['one','two']}),
+                         ['Duraklatıldı · Download','Bekliyor 1 · one','Bekliyor 2 · two'])
+
+    def test_queue_lines_does_not_mutate_snapshot(self):
+        pending=['one']
+        snapshot={'state':'Çalışıyor','active':'Task','pending':pending}
+        self.assertEqual(App.queue_lines(snapshot),['Çalışıyor · Task','Bekliyor 1 · one'])
+        self.assertEqual(pending,['one'])
+        self.assertEqual(snapshot['active'],'Task')
+
     def test_submit_refuses_new_job_while_closing(self):
         for closing, closed in ((True, False), (False, True)):
             with self.subTest(closing=closing, closed=closed):
