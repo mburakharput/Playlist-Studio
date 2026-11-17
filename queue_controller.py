@@ -42,7 +42,7 @@ class QueueController:
                 self.post(lambda value=value,done=done:done(value))
                 self.post(lambda title=title:self.status.set('Tamamlandı: '+title))
             except Cancelled:
-                self.post(lambda:self.status.set('İptal edildi. Tamamlanan adımlar kaydedildi.'))
+                self.post(lambda title=title:self.status.set('İptal edildi: '+title+' · Tamamlanan adımlar kaydedildi.'))
             except Exception as exc:
                 self.post(lambda error=str(exc),title=title:messagebox.showerror('İşlem durdu: '+title,error))
                 self.post(lambda error=str(exc),title=title:self.status.set('Hata · '+title+' · '+error))
@@ -137,10 +137,14 @@ class QueueController:
         refresh_list()
 
     def pause(self):
-        if self.active:
-            paused=self.api.control.paused
-            if paused.is_set():paused.clear();self.status.set('Devam ediyor…')
-            else:paused.set();self.status.set('Duraklatıldı. Devam eden istek tamamlanınca bekleyecek.')
+        if not self.active:return
+        control=self.api.control
+        if control.cancelled.is_set():
+            self.status.set('İptal bekleniyor; işlem yeniden duraklatılamaz.')
+            return
+        paused=control.paused
+        if paused.is_set():paused.clear();self.status.set('Devam ediyor: '+self.active_title)
+        else:paused.set();self.status.set('Duraklatıldı: '+self.active_title+' · Devam eden istek tamamlanınca bekleyecek.')
 
     def clear_pending(self):
         """Remove queued work without cancelling the currently running action."""
@@ -173,5 +177,8 @@ class QueueController:
                 self.jobs.unfinished_tasks-=removed
                 if self.jobs.unfinished_tasks==0:self.jobs.all_tasks_done.notify_all()
                 self.jobs.not_full.notify_all()
-        self.status.set('İptal istendi; çalışan istek tamamlanınca duracak. %s bekleyen iş kaldırıldı.'%removed)
+        if self.active:
+            self.status.set('İptal istendi: '+self.active_title+' · %s bekleyen iş kaldırıldı.'%removed)
+        else:
+            self.status.set('%s bekleyen iş kaldırıldı; çalışan iş yok.'%removed)
 
