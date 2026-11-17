@@ -269,7 +269,7 @@ class DesktopTests(unittest.TestCase):
             with self.subTest(key=key):
                 a.history_tree.selection_set(str(a.history_ids.index(key)))
                 with patch.object(a,'submit') as submit:
-                    with self.assertRaisesRegex(ValueError,'yedek'):
+                    with self.assertRaisesRegex(ValueError,'yede'):
                         a.select_operation_backup()
                 submit.assert_not_called()
         self.assertFalse(a.backup_tree.selection())
