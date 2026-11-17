@@ -87,6 +87,15 @@ def authenticate(config,item):
 def signed_item(config,item):
     manifest=_read_small(item['manifest_url'])
     signature=_read_small(item['signature_url'])
+    # First verify the bytes: no filename is trusted before signature validation.
+    try:
+        key=bytes.fromhex(config['signing_public_key'])
+        signature_bytes=bytes.fromhex(signature.strip())
+        raw_manifest=manifest.encode('ascii')
+    except (KeyError,ValueError,AttributeError,TypeError):
+        raise UpdateError('İmzalı sürüm kaydı okunamadı.') from None
+    if not update_signature.verify(key,raw_manifest,signature_bytes):
+        raise UpdateError('Sürüm kaydının imzası doğrulanamadı.')
     try:
         signed=_manifest_json(manifest)
         name=safe_installer_name(signed['name'])
