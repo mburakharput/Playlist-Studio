@@ -176,6 +176,27 @@ class LibraryTests(unittest.TestCase):
         self.api.fail=None;self.lib.undo_edit(job['id'])
         self.assertTrue(self.store.get('operation',job['id'])['undone'])
 
+    def test_remove_rejects_track_changed_since_preview(self):
+        self.api.lists['source']=[track(2),track(1)]
+        with self.assertRaisesRegex(ValueError,'önizlemeden sonra değişti'):
+            self.lib.remove_positions('source',[0],{0:'spotify:track:1'})
+        self.assertFalse(self.api.writes)
+
+    def test_remove_accepts_matching_expected_uri(self):
+        job=self.lib.remove_positions('source',[0],{0:'spotify:track:1'})
+        self.assertEqual(job['status'],'Tamamlandı')
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['2'])
+
+    def test_reorder_rejects_playlist_changed_since_preview(self):
+        self.api.lists['source']=[track(2),track(1)]
+        with self.assertRaisesRegex(ValueError,'önizlemeden sonra değişti'):
+            self.lib.move_range('source',0,1,2,['spotify:track:1','spotify:track:2'])
+        self.assertFalse(self.api.writes)
+
+    def test_reorder_accepts_matching_expected_order(self):
+        job=self.lib.move_range('source',0,1,2,['spotify:track:1','spotify:track:2'])
+        self.assertEqual(job['status'],'Tamamlandı')
+
     def test_remove_exact_duplicate_position_and_undo(self):
         self.api.lists['source']=[track(1),track(2),track(1)]
         job=self.lib.remove_positions('source',[2])
