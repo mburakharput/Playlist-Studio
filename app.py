@@ -19,6 +19,7 @@ from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED,
 from organizer import Organizer, PRESETS
 from queue_controller import QueueController
 from playlist_view_controller import PlaylistViewController
+from edit_preview import removal_preview, move_preview
 
 from update_config import CONFIG
 VERSION=CONFIG['version']
@@ -250,29 +251,20 @@ class App(QueueController, PlaylistViewController):
 
     def remove_selected_tracks(self):
         tracks=self.selected_track_rows()
-        if not tracks:raise ValueError('Çıkarılacak parçaları seçin.')
-        if len(tracks)>100:raise ValueError('Bir seferde en fazla 100 parça çıkarabilirsiniz.')
         if not self.loaded_pid:raise ValueError('Önce bir playlist açın.')
-        names='\n'.join('%s — %s'%(artists(track),track.get('name','')) for track in tracks[:8])
-        if not messagebox.askyesno('Seçili parçaları çıkar','%s parça playlistten çıkarılacak. İşlem öncesi yedek alınır.\n\n%s'%(len(tracks),names)):return
+        preview=removal_preview(tracks)
+        if not messagebox.askyesno('Çıkarma önizlemesi',preview):return
         pid=self.loaded_pid;positions=[track['_playlist_position'] for track in tracks]
         self.submit('Seçili parçaları çıkar',lambda:self.lib.remove_positions(pid,positions),lambda _:self.reload_loaded_playlist())
 
     def move_selected_tracks(self,direction):
         tracks=self.selected_track_rows()
-        if not tracks:raise ValueError('Sırasını değiştireceğiniz parçaları seçin.')
         if not self.loaded_pid:raise ValueError('Önce bir playlist açın.')
         if len(self.loaded_tracks)!=getattr(self,'loaded_entry_count',0) or any(not valid_uri(track.get('uri')) for track in self.loaded_tracks):
             raise ValueError('Yerel, erişilemeyen veya şarkı dışı kayıt içeren listede sıra değiştirilemiyor.')
-        positions=sorted(track['_playlist_position'] for track in tracks)
-        if positions!=list(range(positions[0],positions[-1]+1)):raise ValueError('Sıralamayı birlikte değiştirmek için bitişik parçaları seçin.')
-        start=positions[0];length=len(positions)
-        if direction<0:
-            if start==0:raise ValueError('Seçim zaten listenin başında.')
-            insert_before=start-1
-        else:
-            if start+length>=self.loaded_entry_count:raise ValueError('Seçim zaten listenin sonunda.')
-            insert_before=start+length+1
+        start,length,insert_before,preview=move_preview(
+            self.loaded_tracks,tracks,direction,self.loaded_entry_count)
+        if not messagebox.askyesno('Sıralama önizlemesi',preview):return
         pid=self.loaded_pid
         self.submit('Playlist sırası düzenle',lambda:self.lib.move_range(pid,start,length,insert_before),lambda _:self.reload_loaded_playlist())
 
