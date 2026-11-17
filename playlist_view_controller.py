@@ -18,7 +18,7 @@ class PlaylistViewController:
 
     def render_playlists(self):
         if not hasattr(self,'playlist_tree'):return
-        q=self.playlist_filter.get().casefold()
+        q=self.playlist_filter.get().strip().casefold()
         selected_id=None
         if self.playlist_tree.selection() and self.playlist_view:
             try:selected_id=self.playlist_view[int(self.playlist_tree.selection()[0])]['id']
@@ -66,7 +66,7 @@ class PlaylistViewController:
     def render_tracks(self):
         # Missing playlist positions are not unique: use each row's identity instead.
         selected_keys={self.track_selection_key(track) for track in self.selected_track_rows()} if hasattr(self,'track_tree') else set()
-        q=self.track_filter.get().casefold();self.track_view=[];rows=[]
+        q=self.track_filter.get().strip().casefold();self.track_view=[];rows=[]
         for t in self.loaded_tracks:
             label=self.lib.label(t.get('uri',''))
             availability='Yerel kayıt' if t.get('is_local') else 'Erişilemiyor' if t.get('unavailable') or t.get('is_playable') is False else 'Spotify kaydı'
