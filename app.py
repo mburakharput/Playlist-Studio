@@ -673,6 +673,10 @@ class App(QueueController, PlaylistViewController):
         self.render_categories();self.render_tracks();self.refresh_local()
 
     def confirm_transfer(self, target, tracks, move=False):
+        if self.loaded_pid==target['id']:
+            raise ValueError('Kaynak ve hedef playlist aynı olamaz.')
+        if not unique(tracks):
+            raise ValueError('Kopyalanacak veya taşınacak geçerli Spotify parçası bulunamadı.')
         conflicts=self.lib.conflicts(target['id'],tracks)
         if conflicts:raise ValueError('%s parça hedef kategorisiyle çelişiyor. Önce kategori seçimini düzeltin.'%len(conflicts))
         names='\n'.join(artists(t)+' — '+t.get('name','') for t in unique(tracks)[:10])
