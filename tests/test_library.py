@@ -87,6 +87,35 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(len(self.api.lists['target']),2)
         self.assertTrue(any(v['action']=='Taşı' and 'durdu' in v['status'] for k,v,d in self.store.list('operation')))
 
+    def test_source_change_after_copy_prevents_delete(self):
+        original_request=self.api.request
+        def source_changes_after_target_write(path,method='GET',data=None):
+            result=original_request(path,method,data)
+            if method=='POST' and path=='/playlists/target/items':
+                self.api.lists['source'].append(track(99))
+            return result
+        self.api.request=source_changes_after_target_write
+        with self.assertRaisesRegex(ValueError,'değişti'):
+            self.lib.transfer('source','target',[track(1)],True)
+        self.assertFalse(any(method=='DELETE' for path,method,data in self.api.writes))
+        self.assertIn('spotify:track:1',[t['uri'] for t in self.api.lists['target']])
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['1','2','99'])
+        operations=[v for key,v,updated in self.store.list('operation') if v['action']=='Taşı']
+        self.assertEqual(len(operations),1)
+        self.assertIn('durdu',operations[0]['status'])
+
+    def test_move_rejects_track_not_in_source_before_target_copy(self):
+        with self.assertRaisesRegex(ValueError,'kaynak playlist'):
+            self.lib.transfer('source','target',[track(99)],True)
+        self.assertFalse(self.api.writes)
+
+    def test_transfer_rejects_invalid_or_empty_track_set(self):
+        with self.assertRaisesRegex(ValueError,'geçerli Spotify'):
+            self.lib.transfer('source','target',[],True)
+        with self.assertRaisesRegex(ValueError,'geçerli Spotify'):
+            self.lib.transfer('source','target',[{'uri':'spotify:local:test'}],False)
+        self.assertFalse(self.api.writes)
+
     def test_partial_batch_is_durable(self):
         tracks=[track(i) for i in range(110)];calls=[]
         def fail(p,m,d):
