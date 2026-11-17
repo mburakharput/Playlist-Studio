@@ -80,6 +80,14 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(a.compare_sources.curselection())
         self.assertFalse(a.rule_sources.curselection())
 
+    def test_selected_playlist_rejects_stale_row_index(self):
+        a=self.app
+        a.set_playlists([{'id':'alpha','name':'Alpha'}])
+        a.playlist_tree.selection_set('0')
+        a.playlist_view=[]
+        with self.assertRaisesRegex(ValueError,'güncel değil'):
+            a.selected_playlist()
+
     def test_playlist_favorites_filter_and_sort(self):
         a=self.app;a.api.user_id='me';a.set_playlists([{'id':'b','name':'Zebra','owner':{'id':'someone'}},{'id':'a','name':'Alpha','owner':{'id':'me'},'tracks':{'total':42}}])
         a.store.put('playlist-meta','a',{'favorite':True,'last_opened':20})
