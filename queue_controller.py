@@ -108,7 +108,9 @@ class QueueController:
         pause_button=ttk.Button(controls,text='Duraklat / Devam et',command=self.pause)
         pause_button.pack(side='left',padx=(0,8))
         cancel_button=ttk.Button(controls,text='İptal et',command=self.cancel)
-        cancel_button.pack(side='left')
+        cancel_button.pack(side='left',padx=(0,8))
+        clear_button=ttk.Button(controls,text='Bekleyenleri temizle',command=self.clear_pending)
+        clear_button.pack(side='left')
         ttk.Label(window,text='İptal, devam eden ağ isteği bittikten sonra uygulanır.',
                   style='Muted.TLabel').pack(anchor='w',padx=16,pady=(4,14))
         def refresh_list():
@@ -128,6 +130,7 @@ class QueueController:
             pause_button.configure(state='normal' if snapshot['active'] and not snapshot['cancelling'] else 'disabled',
                                    text='Devam et' if snapshot['paused'] else 'Duraklat')
             cancel_button.configure(state='normal' if snapshot['active'] or count else 'disabled')
+            clear_button.configure(state='normal' if count else 'disabled')
             if not self.closed:window.after(350,refresh_list)
         refresh_list()
 
@@ -136,6 +139,23 @@ class QueueController:
             paused=self.api.control.paused
             if paused.is_set():paused.clear();self.status.set('Devam ediyor…')
             else:paused.set();self.status.set('Duraklatıldı. Devam eden istek tamamlanınca bekleyecek.')
+
+    def clear_pending(self):
+        """Remove queued work without cancelling the currently running action."""
+        removed=0
+        with self.jobs.mutex:
+            # Keep shutdown sentinel intact so closing the app can finish.
+            pending=[job for job in self.jobs.queue if job is not None]
+            removed=len(pending)
+            if removed:
+                kept=[job for job in self.jobs.queue if job is None]
+                self.jobs.queue.clear()
+                self.jobs.queue.extend(kept)
+                self.jobs.unfinished_tasks-=removed
+                if self.jobs.unfinished_tasks==0:self.jobs.all_tasks_done.notify_all()
+                self.jobs.not_full.notify_all()
+        self.status.set('%s bekleyen iş kaldırıldı; çalışan iş etkilenmedi.'%removed)
+        return removed
 
     def cancel(self):
         self.api.control.cancelled.set();self.api.control.paused.clear()
