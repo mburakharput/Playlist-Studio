@@ -117,6 +117,17 @@ class DesktopTests(unittest.TestCase):
         self.assertIn('bir sıra aşağı',confirm.call_args.args[1])
         submit.assert_not_called()
 
+    def test_transfer_preview_blocks_same_source_and_invalid_tracks(self):
+        a=self.app
+        a.loaded_pid='source'
+        target={'id':'source','name':'Source'}
+        with patch('app.messagebox.askyesno') as confirm:
+            with self.assertRaisesRegex(ValueError,'aynı olamaz'):
+                a.confirm_transfer(target,[track(1)],True)
+            with self.assertRaisesRegex(ValueError,'geçerli Spotify'):
+                a.confirm_transfer({'id':'target','name':'Target'},[],False)
+        confirm.assert_not_called()
+
     def test_connected_button_and_logout_state(self):
         a=self.app
         self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
