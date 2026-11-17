@@ -184,3 +184,9 @@ Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en faz
 ## Geçmiş ve Yedek — toplu arayüz sağlamlaştırması
 
 **Yenile** sonrası seçili işlem ve seçili yedek, kayıt kimliğine göre korunur; ilgili kayıt artık bulunmuyorsa seçim temizlenir. Eksik playlist bilgisi içeren yerel yedek kayıtları geçmiş görünümünü çökertmez, **Yedek bilgisi eksik** olarak listelenir. Böyle bir yedekten **Yedekten yeni liste oluştur** başlatılmaz. İşlem ayrıntıları eksik/geçersiz kurtarma kaydını kullanılabilir olarak tanıtmaz. Bu işlemler salt okunur arayüz kontrolüdür; Spotify veya kurulu uygulama verisi değiştirilmez. Regresyon testleri `tests/test_ui.py` içindedir.
+
+## İşlem Merkezi ve playlist kısayolları — toplu iyileştirme
+
+**İşlem Merkezi** yalnız bir pencere açar: ikinci kez çağrıldığında mevcut pencere öne getirilir; kapandıktan sonra yeniden açılabilir. Boş kuyrukta **Bekleyen iş yok** mesajı gösterilir. Kuyruk değişmemişse liste gereksiz yere yeniden çizilmez; değiştiğinde mevcut satır seçimi mümkün olduğunca korunur. `Esc` pencereyi kapatır. Kuyruk verileri yalnız okunur; duraklatma ve iptal davranışları korunmuştur.
+
+**Playlist’ler** ekranında playlist tablosunda `Ctrl+F` playlist aramasına, parça tablosunda `Ctrl+F` parça aramasına odaklanır. Arama kutularında `Ctrl+A` bütün metni seçer; `Esc` filtreyi temizler. Regresyon testleri `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` dosyalarındadır.
