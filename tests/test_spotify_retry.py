@@ -40,9 +40,7 @@ class SpotifyRetryTests(unittest.TestCase):
         self.api.control.wait.assert_not_called()
 
     def test_bounded_get_retries(self):
-        response = Mock()
-        response.__enter__ = Mock(return_value=io.BytesIO(b'{}'))
-        response.__exit__ = Mock(return_value=False)
+        response = io.BytesIO(b'{}')
         with patch('spotify.urllib.request.urlopen', side_effect=[self.rate_limit('0'), response]) as opened:
             self.assertEqual(self.api.request('/me'), {})
         self.assertEqual(opened.call_count, 2)
