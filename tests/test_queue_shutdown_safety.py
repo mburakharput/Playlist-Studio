@@ -108,7 +108,13 @@ class QueueShutdownTests(unittest.TestCase):
         control.cancelled.set()
         self.assertEqual(App.queue_snapshot(fake)['state'],'İptal bekleniyor')
         fake.active=False
+        self.assertEqual(App.queue_snapshot(fake)['state'],'Bekliyor')
+        self.assertEqual(jobs.qsize(),2)
+        while not jobs.empty():
+            jobs.get_nowait()
+            jobs.task_done()
         self.assertEqual(App.queue_snapshot(fake)['state'],'Hazır')
+        self.assertEqual(jobs.unfinished_tasks,0)
 
     def test_queue_snapshot_reports_waiting_when_no_active_job(self):
         jobs=queue.Queue()
