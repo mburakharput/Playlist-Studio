@@ -185,6 +185,53 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(len(self.api.lists['Restored']),2);self.assertEqual(len(self.api.lists['source']),3)
         self.assertEqual(self.store.list('operation')[0][1]['skipped'],1)
 
+    def test_restore_multiple_batches_keeps_order_and_duplicates(self):
+        self.api.lists['source']=[track(i) for i in range(110)]+[track(1)]
+        backup=self.lib.snapshot('source')
+        restored=self.lib.restore(backup['id'],'Restored 111')
+        self.assertEqual(restored['id'],'Restored 111')
+        self.assertEqual([t['uri'] for t in self.api.lists['Restored 111']],
+                         [t['uri'] for t in self.api.lists['source']])
+        operations=[v for k,v,d in self.store.list('operation') if v['action']=='Yedekten yeni liste']
+        self.assertEqual(len(operations),1)
+        self.assertEqual(len(operations[0]['added']),111)
+        self.assertEqual(operations[0]['status'],'Tamamlandı')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),2)
+
+    def test_restore_stops_if_new_playlist_changes_between_batches(self):
+        self.api.lists['source']=[track(i) for i in range(110)]
+        backup=self.lib.snapshot('source')
+        request=self.api.request
+        def change_after_first_batch(path,method='GET',data=None):
+            result=request(path,method,data)
+            if method=='POST':
+                self.api.snapshot_id='external-change'
+            return result
+        self.api.request=change_after_first_batch
+        with self.assertRaisesRegex(RuntimeError,'işlem sırasında değişti'):
+            self.lib.restore(backup['id'],'Changed restore')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+        self.assertEqual(len(self.api.lists['Changed restore']),100)
+        job=[v for k,v,d in self.store.list('operation') if v['action']=='Yedekten yeni liste'][0]
+        self.assertEqual(job['status'],'Kısmi geri yükleme')
+        self.assertEqual(len(job['added']),100)
+
+    def test_restore_stops_if_first_post_omits_snapshot(self):
+        self.api.lists['source']=[track(i) for i in range(110)]
+        backup=self.lib.snapshot('source')
+        request=self.api.request
+        def missing_snapshot(path,method='GET',data=None):
+            result=request(path,method,data)
+            if method=='POST':return {}
+            return result
+        self.api.request=missing_snapshot
+        with self.assertRaisesRegex(RuntimeError,'işlem sırasında değişti'):
+            self.lib.restore(backup['id'],'Missing snapshot')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+        job=[v for k,v,d in self.store.list('operation') if v['action']=='Yedekten yeni liste'][0]
+        self.assertEqual(job['status'],'Kısmi geri yükleme')
+        self.assertEqual(len(job['added']),100)
+
     def test_changed_snapshot_rejected(self):
         self.api.playlist=Mock(side_effect=[{'id':'source','snapshot_id':'a'},{'id':'source','snapshot_id':'b'}])
         with self.assertRaises(RuntimeError):self.lib.snapshot('source')
