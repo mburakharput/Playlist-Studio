@@ -216,3 +216,7 @@ Spotify playlist kataloğu yenilendiğinde **İçe Aktar**, **Taşı/Aktar** ve 
 ## İşlem sonucu ve playlist seçim güvenliği
 
 Arka plan işi başarıyla bitse bile sonuçları ekrana uygulayan `done` geri çağrısı hata verirse **Tamamlandı** mesajı gösterilmez; hata, ilgili işlem adıyla birlikte bildirilir. Tek bir playlist üzerinde çalışan menü eylemleri birden fazla playlist seçiliyse açıklayıcı hata vererek yanlış listeyi düzenleme riskini engeller. Playlist listesinin sıralaması değiştiğinde görünür seçimlerin yanı sıra klavye odaklı satır da playlist kimliği üzerinden korunur. Bunlar `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` içinde test edilir.
+
+## Hesap değişimi sırasında sonuç ve sahiplik güvenliği
+
+Arka plan işlemi Spotify hesabı A için başladıktan sonra sonucu arayüzde uygulanmadan hesap B'ye geçilmişse, sonuç geri çağrısı durdurulur; yeni hesabın görünümüne veya verilerine eski sonuç yazılmaz ve işlem yanlışlıkla **Tamamlandı** sayılmaz. **Sahip olduklarım** filtresi, yalnızca sahiplik kimliği bağlı kullanıcıyla eşleşen playlist'leri gösterir; Spotify yanıtında sahip bilgisi bulunmayanlar yanlışlıkla kullanıcıya aitmiş gibi listelenmez. Bu davranışlar gerçek hesap veya Spotify verisini değiştirmeyen regresyon testleriyle korunur.
