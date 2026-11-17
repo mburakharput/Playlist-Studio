@@ -195,6 +195,7 @@ class App(QueueController, PlaylistViewController):
     def build_playlists(self):
         f=self.tabs['Playlist’ler'];bar=ttk.Frame(f);bar.pack(fill='x')
         self.playlist_filter=tk.StringVar();self.playlist_filter_entry=ttk.Entry(bar,textvariable=self.playlist_filter,width=24);self.playlist_filter_entry.pack(side='left',padx=4)
+        self.playlist_filter_entry.bind('<Escape>',lambda event:self.playlist_filter.set(''))
         self.playlist_sort=tk.StringVar(value='Spotify sırası')
         sort=ttk.Combobox(bar,textvariable=self.playlist_sort,state='readonly',width=16,values=['Spotify sırası','Ad (A-Z)','Parça sayısı','Son açılan','Sabitleme']);sort.pack(side='left',padx=4)
         sort.bind('<<ComboboxSelected>>',lambda e:self.render_playlists())
@@ -216,6 +217,7 @@ class App(QueueController, PlaylistViewController):
         bar=ttk.Frame(f);bar.pack(fill='x')
         self.buttons(bar,[('Parçaları aç',self.load_selected),('Yerel not / klasör',self.playlist_note),('Dışa aktar',lambda:self.export_tracks(self.loaded_tracks)),('Spotify’da aç',self.open_playlist)])
         self.track_filter=tk.StringVar();self.track_filter_entry=ttk.Entry(bar,textvariable=self.track_filter,width=22);self.track_filter_entry.pack(side='left',padx=5)
+        self.track_filter_entry.bind('<Escape>',lambda event:self.track_filter.set(''))
         self.track_filter.trace_add('write',lambda *a:self.render_tracks())
         self.playlist_action_target=ttk.Combobox(bar,state='readonly',width=24);self.playlist_action_target.pack(side='left',padx=4)
         self.buttons(bar,[('Seçileni kopyala',lambda:self.transfer_selected(False)),('Seçileni taşı',lambda:self.transfer_selected(True))])
