@@ -143,8 +143,11 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(len(self.store.list('backup')),1)
 
     def test_add_multiple_batches_continue_with_matching_snapshots(self):
+        # The fake target already contains track(2), so it must be skipped.
         job=self.lib.add('target',[track(i) for i in range(110)])
-        self.assertEqual(len(job['added']),110)
+        self.assertEqual(len(job['added']),109)
+        self.assertEqual(job['skipped'],1)
+        self.assertNotIn('spotify:track:2',job['added'])
         self.assertEqual(job['status'],'Tamamlandı')
         self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),2)
 
