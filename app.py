@@ -68,7 +68,7 @@ class App(QueueController):
         self.status=tk.StringVar(value='Hazır · Kayıtlı çalışmaların seni bekliyor.')
         bottom=ttk.Frame(root,style='Shell.TFrame',padding=(22,9));bottom.pack(fill='x',side='bottom',before=shell)
         self.status_label=ttk.Label(bottom,textvariable=self.status,style='Muted.TLabel');self.status_label.pack(side='left',fill='x',expand=True)
-        self.buttons(bottom,[('İş kuyruğu',self.show_queue),('↻  Yenile',self.refresh),('Ⅱ / ▶',self.pause),('İptal',self.cancel)])
+        self.buttons(bottom,[('İşlem Merkezi',self.show_queue),('↻  Yenile',self.refresh),('Ⅱ / ▶',self.pause),('İptal',self.cancel)])
         self.notebook=ttk.Notebook(content);self.notebook.pack(fill='both',expand=True,padx=20,pady=(0,14))
         self.tabs={}
         for title in ('Ana Sayfa','Playlist’ler','İçe Aktar','Karşılaştır','Hareketli / Slow','Geçmiş ve Yedek','Kurallar','Ayarlar'):
