@@ -54,13 +54,14 @@ class PlaylistViewController:
         return (playlist.get('tracks') or playlist.get('items') or {}).get('total',0)
 
     def reset_playlist_filters(self):
-        """Restore the default playlist view without changing Spotify data."""
-        self.playlist_filter.set('')
+        """Reset all filters before the search variable triggers a single redraw."""
         self.favorites_only.set(False)
         self.playlist_sort.set('Spotify sırası')
         self.playlist_scope.set('Tüm listeler')
         self.playlist_category_filter.set('Tüm kategoriler')
-        self.render_playlists()
+        # build_playlists subscribes to writes on playlist_filter, so setting
+        # it last redraws the complete final state, not intermediate filters.
+        self.playlist_filter.set('')
 
     def toggle_favorite(self):
         playlist=self.selected_playlist();meta=self.store.get('playlist-meta',playlist['id'],{})
