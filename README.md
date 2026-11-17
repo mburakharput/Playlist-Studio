@@ -200,3 +200,7 @@ Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en faz
 Playlist listesinde birden fazla kayıt seçildiyse sıralama ve filtre değişikliklerinde **görünür kalan tüm seçimler** playlist kimliğine göre korunur. Filtre nedeniyle görünmeyen kayıtlar seçili kalmaz. **Filtreleri sıfırla** düğmesi aramayı, yalnız sabitlenenleri, sıralama, sahiplik ve kategori filtrelerini varsayılana döndürür; Spotify'da değişiklik yapmaz.
 
 **İşlem Merkezi → Bekleyenleri temizle** yalnızca sıradaki işleri kuyruktan kaldırır. Çalışan işe iptal sinyali göndermez ve uygulama kapanış işaretini korur. **İptal et** düğmesi önceki davranışını sürdürür. İşlemin kaldırılması kullanıcıya durum satırında bildirilir. Regresyon testleri `tests/test_ui.py` ve `tests/test_queue_shutdown_safety.py` içindedir.
+
+## İşlem kuyruğu kapanış güvenliği
+
+**İptal et**, çalışan işin iptal sinyalini ayarlar ve yalnız bekleyen işleri kaldırır; uygulamanın worker kapanış işareti (`None`) kuyrukta korunur. Bekleyen iş sayısı kuyruk görev sayacıyla birlikte güncellenir. Çalışan iş yok ama bekleyen iş varsa İşlem Merkezi artık **Bekliyor** durumunu gösterir; boş kuyrukta **Hazır** gösterilir. **Filtreleri sıfırla**, filtre değerlerini önce varsayılanlarına getirip arama değişkeninden tek son yenileme tetikler. Bu davranışlar `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` ile kapsanır.
