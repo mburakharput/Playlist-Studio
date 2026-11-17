@@ -1,19 +1,19 @@
 # PlaylistStudio: özel kaynak, açık kurulum dağıtımı
 
-Sürüm: 4.3.3. Kaynak özel repoda tutulur; yalnız Setup, dosya özeti, imzalı sürüm kaydı ve kişisel bilgi içermeyen doğrulama raporları mburakharput/uygulama-guncellemeleri reposuna gönderilir.
+Sürüm: 4.3.4. Kaynak özel repoda tutulur; yalnız Setup, dosya özeti, imzalı sürüm kaydı ve kişisel bilgi içermeyen doğrulama raporları mburakharput/uygulama-guncellemeleri reposuna gönderilir.
 
 ## Güven ve imzalama
 
 Windows yayıncı sertifikası kullanılmaz. Kurulumun adı, uygulama, sürüm, etiketi, boyutu ve SHA-256 değeri Ed25519 imzalı kayda bağlanır. Doğrulama libsodium/PyNaCl ile yapılır; uygulama yalnız içine yerleştirilmiş açık anahtara güvenir. Anahtar ağdan alınmaz. İmza eksik/hatalıysa, başka uygulamaya aitse veya sürüm düşürüyorsa kurulum engellenir. İlk Windows kurulumunda bilinmeyen yayıncı uyarısı kalabilir.
 
 Özel anahtar Git, Actions veya uygulamaya konmaz. Çevrimdışı imzalama:
-python packaging/release_signing.py sign --key-file <güvenli-dosya> --installer PlaylistStudio-4.3.3-Setup-x64.exe --app PlaylistStudio --tag-prefix PlaylistStudio-v
+python packaging/release_signing.py sign --key-file <güvenli-dosya> --installer PlaylistStudio-4.3.4-Setup-x64.exe --app PlaylistStudio --tag-prefix PlaylistStudio-v
 
 Komut açık anahtar, uygulama ve sürümü kaynak ayarlarıyla karşılaştırır; manifest.json ve manifest.json.sig üretir. Mevcut anahtar değiştirilmez. Anahtar yedeği ayrı güvenli yerde tutulmalıdır. Kaybolursa yeni anahtarlı Setup'ın elle kurulması gerekir.
 
 ## Derleme ve inceleme
 
-Windows Actions testleri, frozen açılışını ve yalnız geçici GitHub-hosted Windows hesabında gerçek ilk kurulum/aynı paketle yerinde yeniden kurulum/veri koruma/kaldırma kontrolünü çalıştırır. Bu kontrol farklı eski sürümden gerçek kullanıcı verisi geçişinin yerine geçmez. Kullanıcının gerçek verileri testte kullanılmaz. Bağımlılık manifestindeki temel araç release'leri korunur.
+İsteğe bağlı Windows CI iş akışı, frozen açılışını ve yalnız geçici GitHub-hosted Windows hesabında gerçek ilk kurulum/aynı paketle yerinde yeniden kurulum/veri koruma/kaldırma kontrolünü çalıştırır. Bu kontrol farklı eski sürümden gerçek kullanıcı verisi geçişinin yerine geçmez. Kullanıcının gerçek verileri testte kullanılmaz. Bağımlılık manifestindeki temel araç release'leri korunur.
 
 Prepare reviewed release draft akışı, aynı commit'in başarılı main-push build run ID'sini doğrular. PUBLIC_RELEASE_TOKEN yalnız açık dağıtım reposu Contents okuma/yazma yetkisiyle kullanılmalıdır. Akış sadece yayımlanmamış taslak oluşturur. İmzalı kayıt ve imza dosyası çevrimdışı hazırlanıp aynı taslağa eklenir. Bütün dosyalar tekrar doğrulanmadan yayımlanmaz. Kişisel veri, anahtar ve yerel günlükler yüklenmez.
 
@@ -26,3 +26,13 @@ Kaynaktan çalıştırmada requirements-build.txt bağımlılıklarını yükley
 ## Program Files kurulumu
 
 Sürüm 4.3.4: varsayılan kurulum Program Files altındadır ve kurulum/güncelleme Windows yönetici onayı ister. Uygulama normal kullanıcı haklarıyla çalışır. Kullanıcı verileri program dosyalarından ayrıdır; kaldırma ve yeniden kurulum bu verileri silmez. Eski kullanıcı başına kurulumdan geçişte yeni Setup bir kez elle yüklenmelidir. Eski kurulumu elle farklı dizine taşımayın. İlk kurulumdan sonra kişisel veri ve açılış kontrol edilmeden eski masaüstü klasörlerini kaldırmayın.
+
+## GitHub Actions olmadan yerel doğrulama
+
+Bu geliştirme serisinde GitHub Actions çalıştırılmaz; kaynak kod ayrı dalda tutulur. Windows testlerini yalnızca kullanıcı onaylı, ayrı bir test klasöründe çalıştırın. Test komutu:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-local-windows.ps1 -IncludeApplicationTests
+```
+
+Betik geçici LOCALAPPDATA kullanır; kurulu uygulama üzerinde paketleme/kurulum/güncelleme yapmaz ve gerçek Spotify playlist'lerini değiştirmez. İlk aşamada Python 3 ve testlerin ihtiyaç duyduğu bağımlılıklar önceden sağlanmalıdır. Gerçek Windows kurulumu ve yükseltme testleri yalnızca ayrı bir test ortamında, ayrıca onayla yapılacaktır. İmza özel anahtarı ve kişisel oturum verileri GitHub'a yüklenmeyecektir.
