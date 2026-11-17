@@ -132,6 +132,41 @@ class DesktopTests(unittest.TestCase):
             self.root.update();time.sleep(.01)
         self.assertTrue(a.closed)
 
+    def test_local_backup_button_requires_explicit_confirmation(self):
+        a=self.app
+        target=Path(self.tmp.name)/'manual-backup.sqlite3'
+        with patch('app.filedialog.asksaveasfilename',return_value=str(target)) , \
+             patch('app.messagebox.askyesno',return_value=False) as confirm , \
+             patch.object(a,'submit') as submit:
+            a.backup_database()
+        confirm.assert_called_once()
+        submit.assert_not_called()
+        self.assertFalse(target.exists())
+
+    def test_local_backup_refuses_existing_file(self):
+        a=self.app
+        target=Path(self.tmp.name)/'existing.sqlite3'
+        target.write_bytes(b'KEEP')
+        with patch('app.filedialog.asksaveasfilename',return_value=str(target)) , \
+             patch.object(a,'submit') as submit:
+            with self.assertRaises(ValueError):a.backup_database()
+        submit.assert_not_called()
+        self.assertEqual(target.read_bytes(),b'KEEP')
+
+    def test_local_backup_is_queued_without_spotify_login(self):
+        a=self.app
+        target=Path(self.tmp.name)/'backup.sqlite3'
+        with patch('app.filedialog.asksaveasfilename',return_value=str(target)) , \
+             patch('app.messagebox.askyesno',return_value=True) , \
+             patch.object(a,'submit') as submit:
+            a.backup_database()
+        submit.assert_called_once()
+        args=submit.call_args.args
+        self.assertEqual(args[0],'Yerel veritabanı yedeği')
+        self.assertIs(submit.call_args.kwargs['connected'],False)
+        self.assertEqual(args[1](),target)
+        self.assertTrue(target.exists())
+
     def test_encrypted_vault_roundtrip(self):
         vault=TokenVault(Path(self.tmp.name)/'test.dpapi');vault.save({'refresh_token':'test-secret'})
         self.assertNotIn(b'test-secret',vault.path.read_bytes());self.assertEqual(vault.load()['refresh_token'],'test-secret');vault.clear()
