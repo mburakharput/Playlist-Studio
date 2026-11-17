@@ -153,14 +153,33 @@ class App(QueueController, PlaylistViewController):
         self.submit('Playlist’ler okunuyor',self.api.playlists,self.set_playlists)
 
     def set_playlists(self, playlists):
+        # Save stable Spotify IDs before the widgets are repopulated. Indexes
+        # cannot be reused because Spotify may return a different ordering.
+        old_playlists=getattr(self,'playlists',[])
+        combo_boxes=(self.import_target,self.transfer_target,self.playlist_action_target)
+        list_boxes=(self.compare_sources,self.rule_sources)
+        combo_ids=[]
+        for box in combo_boxes:
+            index=box.current()
+            combo_ids.append(old_playlists[index]['id'] if 0<=index<len(old_playlists) else None)
+        list_ids=[]
+        for box in list_boxes:
+            list_ids.append({old_playlists[int(i)]['id'] for i in box.curselection()
+                             if 0<=int(i)<len(old_playlists)})
         self.playlists=playlists
         self.store.put('catalog','playlists',playlists)
         self.render_playlists()
         values=[p['name']+' ['+p['id']+']' for p in playlists]
-        for box in (self.import_target,self.transfer_target,self.playlist_action_target):box.configure(values=values)
-        for box in (self.compare_sources,self.rule_sources):
+        indexes={p['id']:i for i,p in enumerate(playlists)}
+        for box,selected_id in zip(combo_boxes,combo_ids):
+            box.configure(values=values)
+            if selected_id in indexes:box.current(indexes[selected_id])
+            else:box.set('')
+        for box,selected_ids in zip(list_boxes,list_ids):
             box.delete(0,'end')
             for text in values:box.insert('end',text)
+            for selected_id in selected_ids:
+                if selected_id in indexes:box.selection_set(indexes[selected_id])
 
     def selected_playlist(self):
         selected=self.playlist_tree.selection()
