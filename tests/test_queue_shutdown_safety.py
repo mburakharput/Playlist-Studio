@@ -11,7 +11,7 @@ from queue_controller import QueueController
 class QueueShutdownTests(unittest.TestCase):
     def test_app_inherits_extracted_queue_controller(self):
         self.assertTrue(issubclass(App, QueueController))
-        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','queue_lines','pause','cancel'):
+        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','queue_lines','retained_queue_selection','pause','cancel'):
             with self.subTest(method=method):
                 self.assertIs(getattr(App, method), getattr(QueueController, method))
 
@@ -69,6 +69,14 @@ class QueueShutdownTests(unittest.TestCase):
         self.assertEqual(App.queue_lines(snapshot),['Çalışıyor · Task','Bekliyor 1 · one'])
         self.assertEqual(pending,['one'])
         self.assertEqual(snapshot['active'],'Task')
+
+    def test_selection_preservation_handles_duplicate_queue_titles(self):
+        previous=['Etkin iş yok','Bekliyor 1 · Sync','Bekliyor 2 · Sync']
+        self.assertEqual(App.retained_queue_selection(previous,list(previous),[2]),[2])
+        self.assertEqual(App.retained_queue_selection(previous,
+            ['Etkin iş yok','Bekliyor 1 · Other','Bekliyor 2 · Sync'],[1,2]),[2])
+        self.assertEqual(App.retained_queue_selection(previous,previous[:2],[2]),[])
+        self.assertEqual(App.retained_queue_selection(previous,previous,[-1,999]),[])
 
     def test_submit_refuses_new_job_while_closing(self):
         for closing, closed in ((True, False), (False, True)):
