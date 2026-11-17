@@ -714,7 +714,7 @@ class App(QueueController, PlaylistViewController):
 
     def build_history(self):
         f=self.tabs['Geçmiş ve Yedek'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Yenile',self.refresh_local),('İşlem ayrıntısı',self.show_operation_details),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
+        self.buttons(bar,[('Yenile',self.refresh_local),('İşlem ayrıntısı',self.show_operation_details),('İşlemin yedeğini seç',self.select_operation_backup),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
         ttk.Label(f,text='Tamamlanan ekleme, çıkarma ve sıra değişiklikleri; playlist sonradan değişmediyse geri alınabilir.').pack(anchor='w')
         self.history_tree=self.tree(f,[('action','İşlem',210),('status','Durum',290),('added','Eklenen',90),('removed','Çıkarılan',90),('date','Tarih (UTC)',200)])
         ttk.Label(f,text='Playlist yedekleri — yerel ses dosyası içermez. Erişilemeyen veya yerel kayıtlar geri yüklenemez.').pack(anchor='w')
@@ -748,6 +748,30 @@ class App(QueueController, PlaylistViewController):
         if backup_id and self.store.get('backup',backup_id):
             lines.append('Kurtarma: Geçmiş ve Yedek sekmesinde ilgili yedeği seçerek yeni playlist oluşturabilirsiniz.')
         messagebox.showinfo('İşlem ayrıntısı','\n'.join(lines),parent=self.root)
+
+    def select_operation_backup(self):
+        """Locate the linked local backup; never restore or modify Spotify data."""
+        selected=self.history_tree.selection()
+        if not selected:raise ValueError('Önce işlem geçmişinden bir kayıt seçin.')
+        try:
+            key=self.history_ids[int(selected[0])]
+        except (IndexError,ValueError):
+            raise ValueError('İşlem seçimi güncel değil. Geçmişi yenileyin.') from None
+        operation=self.store.get('operation',key)
+        if not operation:raise ValueError('Seçilen işlem kaydı bulunamadı.')
+        backup_id=operation.get('backup')
+        if not backup_id:raise ValueError('Bu işleme bağlı bir kurtarma yedeği bulunmuyor.')
+        backup=self.store.get('backup',backup_id)
+        if not backup or not isinstance(backup.get('playlist'),dict) or not isinstance(backup.get('entries'),list):
+            raise ValueError('Kurtarma yedeği eksik veya geçersiz. Otomatik geri yükleme yapılmadı.')
+        try:
+            index=self.backup_ids.index(backup_id)
+        except ValueError:
+            raise ValueError('Yedek listesi güncel değil. Geçmişi yenileyin.') from None
+        self.backup_tree.selection_set(str(index))
+        self.backup_tree.see(str(index))
+        self.backup_tree.focus(str(index))
+        self.status.set('Kurtarma yedeği seçildi. Geri yükleme yalnız ayrıca onayınızla başlatılır.')
 
     def backup_database(self):
         """User-initiated local database copy; no OAuth token or settings export."""
