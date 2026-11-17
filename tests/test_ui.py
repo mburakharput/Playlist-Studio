@@ -64,6 +64,33 @@ class DesktopTests(unittest.TestCase):
         self.assertIn('1 parça seçili',a.track_selection_status.get())
         a.track_filter.set('One');self.assertEqual(len(a.track_tree.get_children()),1)
 
+    def test_duplicate_uri_without_position_does_not_select_every_row(self):
+        a=self.app
+        first=dict(track(1,'Repeated'))
+        second=dict(track(1,'Repeated'))
+        third=dict(track(2,'Other'))
+        a.loaded_tracks=[first,second,third]
+        a.render_tracks()
+        a.track_tree.selection_set('1')
+        a.update_track_selection()
+        self.assertEqual(a.selected_track_rows(),[second])
+        a.render_tracks()
+        self.assertEqual(a.selected_track_rows(),[second])
+        a.track_filter.set('Other')
+        self.assertEqual(len(a.track_view),1)
+        self.assertEqual(a.selected_track_rows(),[])
+        a.track_filter.set('')
+        self.assertEqual(len(a.track_view),3)
+        self.assertEqual(a.selected_track_rows(),[])
+        self.assertIn('3 gösteriliyor / 3 listede',a.track_selection_status.get())
+
+    def test_playlist_track_view_uses_extracted_controller(self):
+        from playlist_view_controller import PlaylistViewController
+        self.assertTrue(issubclass(App,PlaylistViewController))
+        for method in ('render_playlists','render_tracks','selected_track_rows','update_track_selection'):
+            with self.subTest(method=method):
+                self.assertIs(getattr(App,method),getattr(PlaylistViewController,method))
+
     def test_connected_button_and_logout_state(self):
         a=self.app
         self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
