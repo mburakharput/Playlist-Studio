@@ -72,6 +72,24 @@ class DesktopTests(unittest.TestCase):
         a.playlist_filter.set('')
         self.assertEqual({a.playlist_view[int(i)]['id'] for i in a.playlist_tree.selection()},{'b'})
 
+    def test_reset_playlist_filters_restores_default_view(self):
+        a=self.app
+        a.api.user_id='me'
+        a.set_playlists([{'id':'a','name':'Alpha','owner':{'id':'me'}},
+                         {'id':'b','name':'Bravo','owner':{'id':'other'}}])
+        a.playlist_filter.set('Alpha')
+        a.favorites_only.set(True)
+        a.playlist_sort.set('Ad (A-Z)')
+        a.playlist_scope.set('Sahip olduklarım')
+        a.playlist_category_filter.set('Slow')
+        a.reset_playlist_filters()
+        self.assertEqual(a.playlist_filter.get(),'')
+        self.assertFalse(a.favorites_only.get())
+        self.assertEqual(a.playlist_sort.get(),'Spotify sırası')
+        self.assertEqual(a.playlist_scope.get(),'Tüm listeler')
+        self.assertEqual(a.playlist_category_filter.get(),'Tüm kategoriler')
+        self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
+
     def test_search_trims_outer_whitespace_but_preserves_filter(self):
         a=self.app
         a.set_playlists([{'id':'sample','name':'Evening Mix'}])
