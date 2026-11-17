@@ -90,6 +90,20 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(a.playlist_category_filter.get(),'Tüm kategoriler')
         self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
 
+    def test_reset_playlist_filters_redraws_only_final_state(self):
+        a=self.app
+        a.set_playlists([{'id':'a','name':'Alpha'},{'id':'b','name':'Bravo'}])
+        a.playlist_filter.set('Alpha')
+        a.playlist_scope.set('Sahip olduklarım')
+        a.playlist_sort.set('Ad (A-Z)')
+        with patch.object(a,'render_playlists',wraps=a.render_playlists) as render:
+            a.reset_playlist_filters()
+            render.assert_called_once()
+        self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
+        with patch.object(a,'render_playlists',wraps=a.render_playlists) as render:
+            a.reset_playlist_filters()
+            render.assert_called_once()
+
     def test_search_trims_outer_whitespace_but_preserves_filter(self):
         a=self.app
         a.set_playlists([{'id':'sample','name':'Evening Mix'}])
