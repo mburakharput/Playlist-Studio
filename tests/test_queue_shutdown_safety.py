@@ -11,7 +11,7 @@ from queue_controller import QueueController
 class QueueShutdownTests(unittest.TestCase):
     def test_app_inherits_extracted_queue_controller(self):
         self.assertTrue(issubclass(App, QueueController))
-        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','pause','cancel'):
+        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','queue_lines','pause','cancel'):
             with self.subTest(method=method):
                 self.assertIs(getattr(App, method), getattr(QueueController, method))
 
