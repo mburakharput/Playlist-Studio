@@ -79,6 +79,12 @@ class QueueController:
         if not active and not pending:lines.append('Bekleyen iş yok')
         return lines
 
+    @staticmethod
+    def retained_queue_selection(previous, current, selected_indices):
+        """Only retain an identical row at its old position; duplicates stay distinct."""
+        return [i for i in selected_indices
+                if 0<=i<len(previous) and i<len(current) and previous[i]==current[i]]
+
     def show_queue(self):
         existing=getattr(self,'queue_window',None)
         if existing is not None:
@@ -115,13 +121,10 @@ class QueueController:
             lines=self.queue_lines(snapshot)
             previous=tuple(listing.get(0,'end'))
             if previous!=tuple(lines):
-                selected=[(i,previous[i]) for i in listing.curselection() if i<len(previous)]
+                selected=self.retained_queue_selection(previous,lines,listing.curselection())
                 listing.delete(0,'end')
                 for line in lines:listing.insert('end',line)
-                # Preserve the exact row, not every row with the same title.
-                for index,line in selected:
-                    if index<len(lines) and lines[index]==line:
-                        listing.selection_set(index)
+                for index in selected:listing.selection_set(index)
             pause_button.configure(state='normal' if snapshot['active'] and not snapshot['cancelling'] else 'disabled',
                                    text='Devam et' if snapshot['paused'] else 'Duraklat')
             cancel_button.configure(state='normal' if snapshot['active'] or count else 'disabled')
