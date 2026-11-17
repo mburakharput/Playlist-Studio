@@ -1,5 +1,6 @@
 """Local SQLite safety tests. Uses only disposable temporary databases."""
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,7 +31,9 @@ class StoreSafetyTests(unittest.TestCase):
         self.store.put('label', 'two', {'category': 'Hareketli'})
         destination = self.root / 'backup.sqlite3'
         self.assertEqual(self.store.backup_to(destination), destination)
-        with sqlite3.connect(destination) as copy:
+        # A sqlite3 connection context commits/rolls back but does not close.
+        # Windows keeps the file locked until close() is explicitly called.
+        with closing(sqlite3.connect(destination)) as copy:
             self.assertEqual(copy.execute('PRAGMA integrity_check').fetchone(), ('ok',))
             rows = copy.execute('SELECT account,key FROM records ORDER BY account').fetchall()
         self.assertEqual(rows, [('account-a', 'one'), ('account-b', 'two')])
