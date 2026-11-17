@@ -64,7 +64,8 @@ class PlaylistViewController:
         return ('position',position) if position is not None else ('object',id(track))
 
     def render_tracks(self):
-        # Missing playlist positions are not unique: use each row's identity instead.\n        selected_keys={self.track_selection_key(track) for track in self.selected_track_rows()} if hasattr(self,'track_tree') else set()
+        # Missing playlist positions are not unique: use each row's identity instead.
+        selected_keys={self.track_selection_key(track) for track in self.selected_track_rows()} if hasattr(self,'track_tree') else set()
         q=self.track_filter.get().casefold();self.track_view=[];rows=[]
         for t in self.loaded_tracks:
             label=self.lib.label(t.get('uri',''))
