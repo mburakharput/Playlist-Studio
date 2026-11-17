@@ -170,8 +170,8 @@ class Library:
             for i in range(0,len(pending),100):
                 # A previous batch may have succeeded before another Spotify
                 # client changed the playlist. Never continue from a stale state.
-                if i and expected_snapshot:
-                    live_snapshot=self.api.playlist(pid).get('snapshot_id')
+                if i:
+                    live_snapshot=self.api.playlist(pid).get('snapshot_id') if expected_snapshot else None
                     if not live_snapshot or live_snapshot!=expected_snapshot:
                         raise RuntimeError('Playlist toplu ekleme sırasında değişti. Tamamlanan parçalar kaydedildi; canlı listeyi kontrol edin.')
                 batch=pending[i:i+100]
