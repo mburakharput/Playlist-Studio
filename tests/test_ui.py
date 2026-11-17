@@ -56,6 +56,18 @@ class DesktopTests(unittest.TestCase):
         a.playlist_scope.set('Tüm listeler');a.playlist_sort.set('Parça sayısı');a.render_playlists()
         self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
 
+    def test_search_trims_outer_whitespace_but_preserves_filter(self):
+        a=self.app
+        a.set_playlists([{'id':'sample','name':'Evening Mix'}])
+        a.playlist_filter.set('  evening  ')
+        self.assertEqual([p['id'] for p in a.playlist_view],['sample'])
+        self.assertEqual(a.playlist_filter.get(),'  evening  ')
+        a.loaded_tracks=[dict(track(1,'Evening Song'),_playlist_position=0)]
+        a.loaded_entry_count=1
+        a.track_filter.set('  evening  ')
+        self.assertEqual(len(a.track_view),1)
+        self.assertEqual(a.track_filter.get(),'  evening  ')
+
     def test_track_table_shows_original_playlist_positions(self):
         a=self.app;a.loaded_tracks=[dict(track(1,'One'),_playlist_position=3),dict(track(2,'Two'),_playlist_position=7)]
         a.loaded_entry_count=8;a.render_tracks()
