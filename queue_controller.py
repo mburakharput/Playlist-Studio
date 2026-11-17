@@ -76,7 +76,8 @@ class QueueController:
         active=snapshot.get('active')
         state=snapshot.get('state','Hazır')
         pending=snapshot.get('pending') or []
-        lines=[state+' · '+active if active else 'Etkin iş yok']
+        lines=[state+' · '+active if active else
+               'Sıradaki işler' if pending else 'Etkin iş yok']
         lines.extend('Bekliyor %s · %s'%(index,title) for index,title in enumerate(pending,1))
         if not active and not pending:lines.append('Bekleyen iş yok')
         return lines
