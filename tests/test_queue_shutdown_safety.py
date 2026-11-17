@@ -224,7 +224,7 @@ class QueueShutdownTests(unittest.TestCase):
                              status=SimpleNamespace(set=messages.append),
                              post=callbacks.append,refresh_local=lambda:None)
         App.worker(fake)
-        with self.assertRaisesRegex(ValueError,'UI failed'):
+        with self.assertRaisesRegex(RuntimeError,'İşlem sonucu gösterilemedi \\(Render result\\): UI failed'):
             callbacks[1]()
         self.assertFalse(any(message=='Tamamlandı: Render result' for message in messages))
         self.assertEqual(jobs.unfinished_tasks,0)
