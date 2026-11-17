@@ -90,6 +90,41 @@ class QueueShutdownTests(unittest.TestCase):
         self.assertEqual(App.clear_pending(fake),0)
         self.assertIn('0 bekleyen iş',statuses[-1])
 
+    def test_pause_ignores_cancelled_active_job(self):
+        control=SimpleNamespace(cancelled=threading.Event(),paused=threading.Event())
+        control.cancelled.set()
+        messages=[]
+        fake=SimpleNamespace(active=True,active_title='Sync',
+                             api=SimpleNamespace(control=control),
+                             status=SimpleNamespace(set=messages.append))
+        App.pause(fake)
+        self.assertFalse(control.paused.is_set())
+        self.assertIn('İptal bekleniyor',messages[-1])
+
+    def test_pause_resume_names_active_job(self):
+        control=SimpleNamespace(cancelled=threading.Event(),paused=threading.Event())
+        messages=[]
+        fake=SimpleNamespace(active=True,active_title='Metadata',
+                             api=SimpleNamespace(control=control),
+                             status=SimpleNamespace(set=messages.append))
+        App.pause(fake)
+        self.assertTrue(control.paused.is_set())
+        self.assertIn('Metadata',messages[-1])
+        App.pause(fake)
+        self.assertFalse(control.paused.is_set())
+        self.assertIn('Metadata',messages[-1])
+
+    def test_cancel_idle_status_does_not_claim_running_job(self):
+        jobs=queue.Queue()
+        jobs.put(('queued',lambda:None,lambda _:None,'offline'))
+        control=SimpleNamespace(cancelled=threading.Event(),paused=threading.Event())
+        messages=[]
+        fake=SimpleNamespace(active=False,jobs=jobs,api=SimpleNamespace(control=control),
+                             status=SimpleNamespace(set=messages.append))
+        App.cancel(fake)
+        self.assertIn('çalışan iş yok',messages[-1])
+        self.assertEqual(jobs.unfinished_tasks,0)
+
     def test_queue_snapshot_is_non_destructive(self):
         jobs=queue.Queue()
         jobs.put(('first',lambda:None,lambda _:None,'offline'))
