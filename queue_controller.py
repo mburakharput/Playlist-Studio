@@ -68,8 +68,30 @@ class QueueController:
         return {'state':state,'active':self.active_title if active else None,
                 'pending':pending,'paused':paused,'cancelling':cancelling}
 
+    @staticmethod
+    def queue_lines(snapshot):
+        """Pure presentation: no queue access, no mutation."""
+        active=snapshot.get('active')
+        state=snapshot.get('state','Hazır')
+        pending=snapshot.get('pending') or []
+        lines=[state+' · '+active if active else 'Etkin iş yok']
+        lines.extend('Bekliyor %s · %s'%(index,title) for index,title in enumerate(pending,1))
+        if not active and not pending:lines.append('Bekleyen iş yok')
+        return lines
+
     def show_queue(self):
-        window=tk.Toplevel(self.root);window.title('İşlem Merkezi');window.geometry('560x420');window.transient(self.root)
+        existing=getattr(self,'queue_window',None)
+        if existing is not None:
+            try:
+                if existing.winfo_exists():
+                    existing.deiconify()
+                    existing.lift()
+                    existing.focus_force()
+                    return
+            except tk.TclError:pass
+        window=tk.Toplevel(self.root);self.queue_window=window
+        window.title('İşlem Merkezi');window.geometry('560x420');window.transient(self.root)
+        window.bind('<Escape>',lambda event:window.destroy())
         header=ttk.Frame(window,padding=(16,14));header.pack(fill='x')
         ttk.Label(header,text='İşlem Merkezi',style='Title.TLabel').pack(anchor='w')
         summary=tk.StringVar(value='İşlem durumu okunuyor…')
@@ -90,11 +112,14 @@ class QueueController:
             snapshot=self.queue_snapshot()
             count=len(snapshot['pending'])
             summary.set('%s · Bekleyen iş: %s'%(snapshot['state'],count))
-            listing.delete(0,'end')
-            listing.insert('end',
-                           snapshot['state']+' · '+snapshot['active'] if snapshot['active'] else 'Etkin iş yok')
-            for index,title in enumerate(snapshot['pending'],1):
-                listing.insert('end','Bekliyor %s · %s'%(index,title))
+            lines=self.queue_lines(snapshot)
+            previous=tuple(listing.get(0,'end'))
+            if previous!=tuple(lines):
+                selected=[previous[i] for i in listing.curselection() if i<len(previous)]
+                listing.delete(0,'end')
+                for line in lines:listing.insert('end',line)
+                for index,line in enumerate(lines):
+                    if line in selected:listing.selection_set(index)
             pause_button.configure(state='normal' if snapshot['active'] and not snapshot['cancelling'] else 'disabled',
                                    text='Devam et' if snapshot['paused'] else 'Duraklat')
             cancel_button.configure(state='normal' if snapshot['active'] or count else 'disabled')
