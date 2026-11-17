@@ -1,5 +1,6 @@
 """Local, account-scoped storage. No OAuth credentials enter this database."""
 import json
+import os
 import sqlite3
 import threading
 from datetime import datetime, timezone
@@ -49,19 +50,20 @@ class Store:
             raise FileExistsError('Yedek hedefinde zaten bir dosya var.')
         if not destination.parent.is_dir():
             raise FileNotFoundError('Yedek hedef klasörü bulunamadı.')
-        # Never replace a user's existing backup. SQLite backup reads all
-        # committed WAL pages without modifying the source database.
-        with self.lock:
-            self.integrity_check()
-            try:
+        # Create exclusively to avoid a TOCTOU overwrite of user files.
+        fd = os.open(str(destination), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
+        try:
+            with self.lock:
+                self.integrity_check()
                 with sqlite3.connect(str(destination)) as target:
                     self.db.backup(target)
                     check = target.execute('PRAGMA integrity_check').fetchall()
                     if check != [('ok',)]:
                         raise sqlite3.DatabaseError('Yedek bütünlük kontrolü başarısız.')
-            except BaseException:
-                destination.unlink(missing_ok=True)
-                raise
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
         return destination
 
     def close(self):
