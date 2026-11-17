@@ -179,6 +179,13 @@ class QueueShutdownTests(unittest.TestCase):
                                           'pending':['one','two']}),
                          ['Duraklatıldı · Download','Bekliyor 1 · one','Bekliyor 2 · two'])
 
+    def test_queue_lines_displays_waiting_without_active_job(self):
+        lines=App.queue_lines({'state':'Bekliyor','active':None,
+                               'pending':['Import','Sync']})
+        self.assertEqual(lines,['Sıradaki işler','Bekliyor 1 · Import',
+                                'Bekliyor 2 · Sync'])
+        self.assertNotIn('Etkin iş yok',lines)
+
     def test_queue_lines_does_not_mutate_snapshot(self):
         pending=['one']
         snapshot={'state':'Çalışıyor','active':'Task','pending':pending}
