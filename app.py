@@ -255,7 +255,8 @@ class App(QueueController, PlaylistViewController):
         preview=removal_preview(tracks)
         if not messagebox.askyesno('Çıkarma önizlemesi',preview):return
         pid=self.loaded_pid;positions=[track['_playlist_position'] for track in tracks]
-        self.submit('Seçili parçaları çıkar',lambda:self.lib.remove_positions(pid,positions),lambda _:self.reload_loaded_playlist())
+        expected={track['_playlist_position']:track.get('uri') for track in tracks}
+        self.submit('Seçili parçaları çıkar',lambda:self.lib.remove_positions(pid,positions,expected),lambda _:self.reload_loaded_playlist())
 
     def move_selected_tracks(self,direction):
         tracks=self.selected_track_rows()
@@ -266,7 +267,8 @@ class App(QueueController, PlaylistViewController):
             self.loaded_tracks,tracks,direction,self.loaded_entry_count)
         if not messagebox.askyesno('Sıralama önizlemesi',preview):return
         pid=self.loaded_pid
-        self.submit('Playlist sırası düzenle',lambda:self.lib.move_range(pid,start,length,insert_before),lambda _:self.reload_loaded_playlist())
+        expected=[track.get('uri') for track in sorted(self.loaded_tracks,key=lambda row:row['_playlist_position'])]
+        self.submit('Playlist sırası düzenle',lambda:self.lib.move_range(pid,start,length,insert_before,expected),lambda _:self.reload_loaded_playlist())
 
     def transfer_selected(self,move):
         tracks=self.selected_track_rows()
