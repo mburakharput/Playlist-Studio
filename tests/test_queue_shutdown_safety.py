@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from app import App
+from spotify import Cancelled
 from queue_controller import QueueController
 
 
@@ -221,6 +222,24 @@ class QueueShutdownTests(unittest.TestCase):
         with patch('queue_controller.messagebox.showerror') as show:
             for callback in callbacks:callback()
         show.assert_called_once_with('İşlem durdu: Playlist sync','synthetic network failure')
+        self.assertEqual(jobs.unfinished_tasks,0)
+
+    def test_cancelled_worker_message_includes_job_title(self):
+        jobs=queue.Queue()
+        def cancelled_job():raise Cancelled()
+        jobs.put(('Import backup',cancelled_job,lambda result:None,'offline'))
+        jobs.put(None)
+        callbacks=[]
+        status_messages=[]
+        fake=SimpleNamespace(jobs=jobs,closed=False,active=False,active_title='',
+                             api=SimpleNamespace(control=None),
+                             store=SimpleNamespace(account='offline'),
+                             status=SimpleNamespace(set=status_messages.append),
+                             post=callbacks.append,refresh_local=lambda:None)
+        App.worker(fake)
+        for callback in callbacks:callback()
+        self.assertTrue(any('İptal edildi: Import backup' in message
+                            for message in status_messages))
         self.assertEqual(jobs.unfinished_tasks,0)
 
     def test_closed_worker_marks_dequeued_job_finished(self):
