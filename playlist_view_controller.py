@@ -23,6 +23,11 @@ class PlaylistViewController:
         for iid in self.playlist_tree.selection():
             try:selected_ids.add(self.playlist_view[int(iid)]['id'])
             except (IndexError,ValueError,KeyError,TypeError):pass
+        focused_id=None
+        try:
+            focus=self.playlist_tree.focus()
+            if focus:focused_id=self.playlist_view[int(focus)]['id']
+        except (IndexError,ValueError,KeyError,TypeError):pass
         self.playlist_view=[];rows=[]
         sortable=[]
         for p in self.playlists:
@@ -47,6 +52,7 @@ class PlaylistViewController:
         self.fill(self.playlist_tree,rows)
         for index,p in enumerate(self.playlist_view):
             if p['id'] in selected_ids:self.playlist_tree.selection_add(str(index))
+            if p['id']==focused_id:self.playlist_tree.focus(str(index))
         selected_count=len(self.playlist_tree.selection())
         self.playlist_summary.set('%s playlist gösteriliyor · %s toplam · %s seçili'%
                                   (len(rows),len(self.playlists),selected_count))
