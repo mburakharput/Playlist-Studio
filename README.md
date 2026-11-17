@@ -170,3 +170,9 @@ Bir playlistten diğerine **taşıma** yapılırken önce kaynak yedeklenir, son
 ## Çok gruplu playlist geri yükleme güvenliği
 
 Playlist yedeği yeni bir Spotify listesine geri yüklenirken 100 parçalık gruplar kullanılır. İlk başarılı grup sonrası `snapshot_id` kaydedilir; sıradaki grup öncesi yeni listenin canlı snapshot kimliği doğrulanır. Playlist dışarıdan değiştirilirse veya snapshot kimliği eksikse sonraki grup gönderilmez, tamamlanmış parçalar korunur ve işlem **Kısmi geri yükleme** olarak kaydedilir. Başarısız işlem otomatik olarak yeniden başlamaz. Aynı URI tekrarları özgün sırayla korunur. Bu denetimler `tests/test_library.py` içindeki çevrimdışı testlerle kapsanır.
+
+## Tekrar temizliği ve işlem kurtarma ayrıntıları
+
+Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en fazla 100 benzersiz parçadan** oluşan sonuçlarda tek bir Spotify PUT isteğiyle yapılır. 100'den fazla benzersiz kayıt varsa işlem yazmadan reddedilir; önizleme ekranındaki **Aynı URI tekrarları olmadan yeni liste oluştur** yolu tercih edilir. Böylece birden fazla toplu yazmanın orijinal playlist'i yarım bırakması önlenir. Spotify isteğinin sonucu belirsiz kalırsa işlem günlüğü ve önceki yedek korunur; otomatik yeniden deneme yapılmaz.
+
+**Geçmiş ve Yedek → İşlem ayrıntısı**, yalnızca seçilen yerel işlem kaydını okur: durum, eklenen/çıkarılan/yazılan sayıları ve işlem öncesi yedeğin bulunup bulunmadığı gösterilir. Bu pencere geri yükleme veya Spotify değişikliği başlatmaz. `tests/test_library.py` ve `tests/test_ui.py` regresyon kapsamındadır.
