@@ -714,11 +714,40 @@ class App(QueueController, PlaylistViewController):
 
     def build_history(self):
         f=self.tabs['Geçmiş ve Yedek'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Yenile',self.refresh_local),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
+        self.buttons(bar,[('Yenile',self.refresh_local),('İşlem ayrıntısı',self.show_operation_details),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
         ttk.Label(f,text='Tamamlanan ekleme, çıkarma ve sıra değişiklikleri; playlist sonradan değişmediyse geri alınabilir.').pack(anchor='w')
         self.history_tree=self.tree(f,[('action','İşlem',210),('status','Durum',290),('added','Eklenen',90),('removed','Çıkarılan',90),('date','Tarih (UTC)',200)])
         ttk.Label(f,text='Playlist yedekleri — yerel ses dosyası içermez. Erişilemeyen veya yerel kayıtlar geri yüklenemez.').pack(anchor='w')
         self.backup_tree=self.tree(f,[('name','Playlist',340),('count','Kayıt',100),('date','Tarih (UTC)',200)])
+
+    def show_operation_details(self):
+        """Display whitelisted local journal fields without starting a write."""
+        selection=self.history_tree.selection()
+        if not selection:raise ValueError('Ayrıntıları görmek için işlem seçin.')
+        key=self.history_ids[int(selection[0])]
+        operation=self.store.get('operation',key)
+        if not operation:raise ValueError('İşlem kaydı bulunamadı.')
+        lines=[
+            'İşlem: '+str(operation.get('action','Bilinmiyor')),
+            'Durum: '+str(operation.get('status','Bilinmiyor')),
+            'Eklenen: '+str(len(operation.get('added',[]))),
+            'Çıkarılan: '+str(len(operation.get('removed',[]))),
+        ]
+        if 'written' in operation:lines.append('Yazılan: '+str(operation['written']))
+        if 'removed_count' in operation:lines.append('Tekrar sayısı: '+str(operation['removed_count']))
+        backup_id=operation.get('backup')
+        if backup_id:
+            backup=self.store.get('backup',backup_id)
+            if backup:
+                lines.append('İşlem öncesi yedek: Kayıtlı ('+str(len(backup.get('entries',[])))+' kayıt)')
+            else:
+                lines.append('İşlem öncesi yedek: Bulunamadı')
+        else:lines.append('İşlem öncesi yedek: Bağlantılı kayıt yok')
+        if operation.get('status')!='Tamamlandı':
+            lines.append('Not: Canlı playlist durumunu kontrol edin. İşlem otomatik tekrar edilmez.')
+        if backup_id and self.store.get('backup',backup_id):
+            lines.append('Kurtarma: Geçmiş ve Yedek sekmesinde ilgili yedeği seçerek yeni playlist oluşturabilirsiniz.')
+        messagebox.showinfo('İşlem ayrıntısı','\n'.join(lines),parent=self.root)
 
     def backup_database(self):
         """User-initiated local database copy; no OAuth token or settings export."""
