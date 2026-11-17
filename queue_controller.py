@@ -159,8 +159,17 @@ class QueueController:
 
     def cancel(self):
         self.api.control.cancelled.set();self.api.control.paused.clear()
-        while True:
-            try:self.jobs.get_nowait();self.jobs.task_done()
-            except queue.Empty:break
-        self.status.set('İptal istendi; devam eden istek tamamlanacak. Bekleyen işler kaldırıldı.')
+        # Cancel queued jobs, but never consume the shutdown sentinel.
+        # All queue bookkeeping stays under its mutex, as with clear_pending.
+        with self.jobs.mutex:
+            pending=[job for job in self.jobs.queue if job is not None]
+            removed=len(pending)
+            if removed:
+                sentinels=[job for job in self.jobs.queue if job is None]
+                self.jobs.queue.clear()
+                self.jobs.queue.extend(sentinels)
+                self.jobs.unfinished_tasks-=removed
+                if self.jobs.unfinished_tasks==0:self.jobs.all_tasks_done.notify_all()
+                self.jobs.not_full.notify_all()
+        self.status.set('İptal istendi; çalışan istek tamamlanınca duracak. %s bekleyen iş kaldırıldı.'%removed)
 
