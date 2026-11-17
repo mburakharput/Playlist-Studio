@@ -3,6 +3,7 @@ import queue
 import threading
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app import App
 from queue_controller import QueueController
@@ -87,6 +88,26 @@ class QueueShutdownTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     App.submit(fake, 'new task', lambda: None, connected=False)
                 self.assertTrue(fake.jobs.empty())
+
+    def test_worker_error_mentions_failed_job_without_retry(self):
+        jobs=queue.Queue()
+        def fail():
+            raise RuntimeError('synthetic network failure')
+        jobs.put(('Playlist sync',fail,lambda result:None,'offline'))
+        jobs.put(None)
+        callbacks=[]
+        status=SimpleNamespace(set=lambda value:None)
+        control=SimpleNamespace(paused=threading.Event(),cancelled=threading.Event())
+        fake=SimpleNamespace(jobs=jobs,closed=False,active=False,active_title='',
+                             api=SimpleNamespace(control=control),
+                             store=SimpleNamespace(account='offline'),
+                             status=status,post=callbacks.append,
+                             refresh_local=lambda:None)
+        App.worker(fake)
+        with patch('queue_controller.messagebox.showerror') as show:
+            for callback in callbacks:callback()
+        show.assert_called_once_with('İşlem durdu: Playlist sync','synthetic network failure')
+        self.assertEqual(jobs.unfinished_tasks,0)
 
     def test_closed_worker_marks_dequeued_job_finished(self):
         jobs = queue.Queue()
