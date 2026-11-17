@@ -142,3 +142,7 @@ Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanm
 ## İşlem kuyruğu modülü
 
 Arka plan iş sıralaması, duraklatma/iptal, kuyruk penceresi ve ana Tk iş parçacığına sonuç aktarımı `queue_controller.py` modülüne ayrılmıştır. `app.py` bu modülü `QueueController` üzerinden kullanır; işlevlerin mevcut arayüz davranışı korunmuştur. Yerel testler `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` içindedir. Bu adımda Spotify üzerinde canlı işlem yapılmaz ve yeni yayın oluşturulmaz.
+
+## Yerel veritabanı yedeği
+
+**Geçmiş ve Yedek → Veritabanını yedekle** işlemi yalnızca kullanıcı dosya konumu seçip açıkça onayladıktan sonra çalışır. İşlem Spotify bağlantısı gerektirmez; SQLite WAL verileri tutarlı şekilde kopyalanır, kaynak veritabanı değiştirilmez, mevcut bir dosyanın üzerine yazılmaz. Yedek `.sqlite3` şifrelenmemiştir ve yerel playlist bilgileri, etiketler ve geçmiş kayıtlarını barındırabilir; oturum anahtarını (`session.dpapi`) ve ayar dosyasını içermez. Yedeği güvenli bir yerde saklayın. Bu seçenek Spotify playlist yedeği/geri yükleme işlemlerinden ayrıdır ve otomatik geri yükleme yapmaz.
