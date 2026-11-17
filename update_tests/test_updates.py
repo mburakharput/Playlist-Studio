@@ -84,7 +84,7 @@ class Updates(unittest.TestCase):
             with patch.object(u.tempfile,'mkdtemp',return_value=str(target)),patch.object(u,'open_url',return_value=io.BytesIO(self.body)):
                 result=u.download(self.config,item);self.assertEqual(result.read_bytes(),self.body)
     def test_signed_custom_installer_name(self):
-        custom='Playlist Studio Custom Setup.exe'
+        custom='App-Custom Setup.exe'
         self.release['assets'][0]['name']=custom
         self.release['assets'][0]['browser_download_url']=self.release['assets'][0]['browser_download_url'].replace('App-1.3.0-Setup-x64.exe',custom)
         custom_record=self.record(name=custom)
@@ -123,7 +123,7 @@ class Updates(unittest.TestCase):
 
     def test_offline_signing_accepts_custom_name(self):
         with tempfile.TemporaryDirectory() as directory:
-            path=Path(directory)/'Custom Playlist Studio.exe'
+            path=Path(directory)/'App-Custom Playlist Studio.exe'
             path.write_bytes(self.body)
             manifest=json.loads(sign.manifest_for(path,'App','App-v','1.3.0'))
             self.assertEqual(manifest['name'],path.name)
