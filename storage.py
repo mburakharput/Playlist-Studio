@@ -3,6 +3,7 @@ import json
 import os
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -56,7 +57,7 @@ class Store:
         try:
             with self.lock:
                 self.integrity_check()
-                with sqlite3.connect(str(destination)) as target:
+                with closing(sqlite3.connect(str(destination))) as target:
                     self.db.backup(target)
                     check = target.execute('PRAGMA integrity_check').fetchall()
                     if check != [('ok',)]:
