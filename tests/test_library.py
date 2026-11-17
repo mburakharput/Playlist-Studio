@@ -150,17 +150,28 @@ class LibraryTests(unittest.TestCase):
 
     def test_add_refuses_missing_snapshot_after_batch(self):
         original_playlist=self.api.playlist
-        seen=[0]
         def missing_snapshot_after_first_batch(pid):
             result=original_playlist(pid)
             if self.api.writes and pid=='target':
-                seen[0]+=1
                 return dict(result,snapshot_id=None)
             return result
         self.api.playlist=missing_snapshot_after_first_batch
         with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
             self.lib.add('target',[track(i) for i in range(110)])
         self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+
+    def test_add_stops_if_post_response_has_no_snapshot(self):
+        original_request=self.api.request
+        def response_without_snapshot(path,method='GET',data=None):
+            result=original_request(path,method,data)
+            if path=='/playlists/target/items' and method=='POST':
+                return {}
+            return result
+        self.api.request=response_without_snapshot
+        with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
+            self.lib.add('target',[track(i) for i in range(110)])
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+        self.assertEqual(len(self.store.list('operation')[0][1]['added']),100)
 
     def test_source_equals_target_rejected(self):
         with self.assertRaises(ValueError):self.lib.transfer('source','source',[track(1)],True)
