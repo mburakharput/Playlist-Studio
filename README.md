@@ -146,3 +146,7 @@ Arka plan iş sıralaması, duraklatma/iptal, kuyruk penceresi ve ana Tk iş par
 ## Yerel veritabanı yedeği
 
 **Geçmiş ve Yedek → Veritabanını yedekle** işlemi yalnızca kullanıcı dosya konumu seçip açıkça onayladıktan sonra çalışır. İşlem Spotify bağlantısı gerektirmez; SQLite WAL verileri tutarlı şekilde kopyalanır, kaynak veritabanı değiştirilmez, mevcut bir dosyanın üzerine yazılmaz. Yedek `.sqlite3` şifrelenmemiştir ve yerel playlist bilgileri, etiketler ve geçmiş kayıtlarını barındırabilir; oturum anahtarını (`session.dpapi`) ve ayar dosyasını içermez. Yedeği güvenli bir yerde saklayın. Bu seçenek Spotify playlist yedeği/geri yükleme işlemlerinden ayrıdır ve otomatik geri yükleme yapmaz.
+
+## İşlem Merkezi görünümü
+
+Alt çubuktaki **İşlem Merkezi** düğmesi çalışan işin adını, bekleyen işleri ve toplam bekleyen iş sayısını gösterir. İşin durumu *Hazır*, *Çalışıyor*, *Duraklatıldı* veya *İptal bekleniyor* olarak belirtilir. Duraklat/Devam et ve İptal et düğmeleri, işlem durumuna göre etkinleştirilir. İşlem Merkezi yalnız mevcut kuyruğu görüntüler; liste güncellemesi işleri tüketmez. Spotify istekleri ortasında zorla sonlandırma veya tamamlanmamış yazma işlemlerinin otomatik yeniden denenmesi yapılmaz. Bu davranış `tests/test_queue_shutdown_safety.py` içinde test edilir.
