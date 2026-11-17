@@ -77,7 +77,7 @@ class App:
             button=ttk.Button(sidebar,text=icon+'   '+title,style='Nav.TButton',command=lambda title=title:self.notebook.select(self.tabs[title]))
             button.pack(fill='x',padx=10,pady=2);self.navigation[title]=button
         tk.Label(sidebar,text='KENDİ RİTMİNİ BUL',bg=BG,fg=MUTED,font=('Segoe UI',8,'bold'),anchor='w').pack(side='bottom',fill='x',padx=24,pady=(0,8))
-        tk.Label(sidebar,text='Playlist Studio  /  4.3',bg=BG,fg='#51645c',font=('Segoe UI',9),anchor='w').pack(side='bottom',fill='x',padx=24,pady=(0,12))
+        tk.Label(sidebar,text='Playlist Studio  /  '+VERSION,bg=BG,fg='#51645c',font=('Segoe UI',9),anchor='w').pack(side='bottom',fill='x',padx=24,pady=(0,12))
         self.notebook.bind('<<NotebookTabChanged>>',self.navigation_changed)
         self.build_home();self.build_playlists();self.build_import();self.build_compare();self.build_categories();self.build_history();self.build_rules();self.build_settings()
         self.set_playlists(self.store.get('catalog','playlists',[]));self.refresh_local()
