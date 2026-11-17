@@ -18,13 +18,14 @@ from library import Library, CATEGORIES, artists, unique, compare, duplicate_rep
 from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT
 from organizer import Organizer, PRESETS
 from queue_controller import QueueController
+from playlist_view_controller import PlaylistViewController
 
 from update_config import CONFIG
 VERSION=CONFIG['version']
 ASSETS=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'assets'
 
 
-class App(QueueController):
+class App(QueueController, PlaylistViewController):
     def __init__(self, root, data_dir=None):
         self.root=root
         self.data_dir=Path(data_dir or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'SpotifyPlaylistManager')
@@ -229,57 +230,6 @@ class App(QueueController):
         self.track_tree.bind('<Alt-Up>',lambda e:self.safe(lambda:self.move_selected_tracks(-1)))
         self.track_tree.bind('<Alt-Down>',lambda e:self.safe(lambda:self.move_selected_tracks(1)))
 
-    def focus_track_search(self):
-        self.notebook.select(self.tabs['Playlist’ler']);self.track_filter_entry.focus_set()
-
-    def invert_track_selection(self):
-        current=set(self.track_tree.selection())
-        for iid in self.track_tree.get_children():
-            if iid in current:self.track_tree.selection_remove(iid)
-            else:self.track_tree.selection_add(iid)
-
-    def render_playlists(self):
-        if not hasattr(self,'playlist_tree'):return
-        q=self.playlist_filter.get().casefold()
-        selected_id=None
-        if self.playlist_tree.selection() and self.playlist_view:
-            try:selected_id=self.playlist_view[int(self.playlist_tree.selection()[0])]['id']
-            except (IndexError,ValueError):pass
-        self.playlist_view=[];rows=[]
-        sortable=[]
-        for p in self.playlists:
-            meta=self.store.get('playlist-meta',p['id'],{})
-            if self.favorites_only.get() and not meta.get('favorite'):continue
-            category=meta.get('category','Belirsiz');owner=p.get('owner') or {};owner_id=owner.get('id','')
-            scope=self.playlist_scope.get()
-            if scope=='Sahip olduklarım' and owner_id and owner_id!=self.api.user_id:continue
-            if scope=='Ortak çalışılan' and not p.get('collaborative') and (not owner_id or owner_id==self.api.user_id):continue
-            category_filter=self.playlist_category_filter.get()
-            if category_filter!='Tüm kategoriler' and category!=category_filter:continue
-            count=self.playlist_count(p);owner_name=owner.get('display_name') or owner_id
-            values=(('★ ' if meta.get('favorite') else '')+p['name'],count,owner_name,category,meta.get('folder',''),meta.get('note',''))
-            if q and q not in ' '.join(map(str,values)).casefold():continue
-            sortable.append((p,meta,values))
-        order=self.playlist_sort.get()
-        if order=='Ad (A-Z)':sortable.sort(key=lambda item:item[0].get('name','').casefold())
-        elif order=='Parça sayısı':sortable.sort(key=lambda item:self.playlist_count(item[0]),reverse=True)
-        elif order=='Son açılan':sortable.sort(key=lambda item:item[1].get('last_opened',0),reverse=True)
-        elif order=='Sabitleme':sortable.sort(key=lambda item:(not item[1].get('favorite'),item[0].get('name','').casefold()))
-        for p,meta,values in sortable:self.playlist_view.append(p);rows.append(values)
-        self.fill(self.playlist_tree,rows)
-        if selected_id:
-            for index,p in enumerate(self.playlist_view):
-                if p['id']==selected_id:self.playlist_tree.selection_set(str(index));break
-        self.playlist_summary.set('%s playlist gösteriliyor · %s toplam'%(len(rows),len(self.playlists)))
-
-    @staticmethod
-    def playlist_count(playlist):
-        return (playlist.get('tracks') or playlist.get('items') or {}).get('total',0)
-
-    def toggle_favorite(self):
-        playlist=self.selected_playlist();meta=self.store.get('playlist-meta',playlist['id'],{})
-        meta['favorite']=not meta.get('favorite',False);self.store.put('playlist-meta',playlist['id'],meta);self.render_playlists()
-
     def load_selected(self):
         p=self.selected_playlist()
         def done(result):
@@ -295,33 +245,6 @@ class App(QueueController):
             tracks=[dict(t,**{'_playlist_position':index}) for index,e in enumerate(entries) if (t:=track_from_entry(e)).get('type','track')=='track']
             return entries,tracks
         self.submit(p['name']+' okunuyor',run,done)
-
-    def render_tracks(self):
-        selected_positions={track.get('_playlist_position') for track in self.selected_track_rows()} if hasattr(self,'track_tree') else set()
-        q=self.track_filter.get().casefold();self.track_view=[];rows=[]
-        for t in self.loaded_tracks:
-            label=self.lib.label(t.get('uri',''))
-            availability='Yerel kayıt' if t.get('is_local') else 'Erişilemiyor' if t.get('unavailable') or t.get('is_playable') is False else 'Spotify kaydı'
-            position=t.get('_playlist_position')
-            values=(position+1 if position is not None else '',t.get('name',''),artists(t),(t.get('album') or {}).get('name',''),self.duration(t),label['category'],label.get('tags',''),availability)
-            if q and q not in ' '.join(map(str,values)).casefold():continue
-            self.track_view.append(t);rows.append(values)
-        self.fill(self.track_tree,rows)
-        for index,track in enumerate(self.track_view):
-            if track.get('_playlist_position') in selected_positions:self.track_tree.selection_add(str(index))
-        self.update_track_selection()
-
-    def selected_track_rows(self):
-        rows=[]
-        for iid in self.track_tree.selection():
-            try:index=int(iid)
-            except ValueError:continue
-            if 0<=index<len(self.track_view):rows.append(self.track_view[index])
-        return rows
-
-    def update_track_selection(self):
-        selected=self.selected_track_rows()
-        self.track_selection_status.set('%s parça seçili · %s listede'%(len(selected),len(self.loaded_tracks)))
 
     def remove_selected_tracks(self):
         tracks=self.selected_track_rows()
