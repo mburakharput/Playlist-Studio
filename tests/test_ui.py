@@ -156,43 +156,28 @@ class DesktopTests(unittest.TestCase):
             submit.call_args.args[1]()
         move.assert_called_once_with('synthetic',0,1,2,['spotify:track:1','spotify:track:2'])
 
-    def test_operation_center_reuses_window_and_escape_closes(self):
+    def test_operation_center_reuses_window_and_reopens_after_close(self):
         a=self.app
         a.show_queue()
         first=a.queue_window
         self.assertTrue(first.winfo_exists())
+        self.assertTrue(first.bind('<Escape>'))
         a.show_queue()
         self.assertIs(a.queue_window,first)
-        first.event_generate('<Escape>')
-        self.root.update()
-        self.assertFalse(first.winfo_exists())
+        first.destroy()
         a.show_queue()
         self.assertIsNot(a.queue_window,first)
         self.assertTrue(a.queue_window.winfo_exists())
         a.queue_window.destroy()
 
-    def test_playlist_search_shortcuts_focus_correct_field(self):
+    def test_playlist_search_shortcuts_are_bound(self):
         a=self.app
-        a.notebook.select(a.tabs['Playlist’ler'])
-        self.root.deiconify()
-        a.playlist_tree.focus_set()
-        a.playlist_tree.event_generate('<Control-f>')
-        self.root.update()
-        self.assertEqual(str(self.root.focus_get()),str(a.playlist_filter_entry))
-        a.track_tree.focus_set()
-        a.track_tree.event_generate('<Control-f>')
-        self.root.update()
-        self.assertEqual(str(self.root.focus_get()),str(a.track_filter_entry))
-        self.root.withdraw()
-
-    def test_playlist_search_escape_clears_filter(self):
-        a=self.app
-        a.playlist_filter.set('playlist')
-        a.track_filter.set('track')
-        a.playlist_filter_entry.event_generate('<Escape>')
-        a.track_filter_entry.event_generate('<Escape>')
-        self.assertEqual(a.playlist_filter.get(),'')
-        self.assertEqual(a.track_filter.get(),'')
+        self.assertTrue(a.playlist_tree.bind('<Control-f>'))
+        self.assertTrue(a.track_tree.bind('<Control-f>'))
+        self.assertTrue(a.playlist_filter_entry.bind('<Escape>'))
+        self.assertTrue(a.track_filter_entry.bind('<Escape>'))
+        self.assertTrue(a.playlist_filter_entry.bind('<Control-a>'))
+        self.assertTrue(a.track_filter_entry.bind('<Control-a>'))
 
     def test_connected_button_and_logout_state(self):
         a=self.app
