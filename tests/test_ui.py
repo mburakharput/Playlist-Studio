@@ -128,6 +128,34 @@ class DesktopTests(unittest.TestCase):
                 a.confirm_transfer({'id':'target','name':'Target'},[],False)
         confirm.assert_not_called()
 
+    def test_remove_confirmed_passes_preview_identity_to_library(self):
+        a=self.app
+        a.loaded_pid='synthetic'
+        a.loaded_tracks=[dict(track(1),_playlist_position=0)]
+        a.loaded_entry_count=1
+        a.render_tracks();a.track_tree.selection_set('0')
+        with patch('app.messagebox.askyesno',return_value=True), \
+             patch.object(a,'submit') as submit, \
+             patch.object(a.lib,'remove_positions') as remove:
+            a.remove_selected_tracks()
+            submit.assert_called_once()
+            submit.call_args.args[1]()
+        remove.assert_called_once_with('synthetic',[0],{0:'spotify:track:1'})
+
+    def test_reorder_confirmed_passes_original_playlist_order(self):
+        a=self.app
+        a.loaded_pid='synthetic'
+        a.loaded_tracks=[dict(track(1),_playlist_position=0),dict(track(2),_playlist_position=1)]
+        a.loaded_entry_count=2
+        a.render_tracks();a.track_tree.selection_set('0')
+        with patch('app.messagebox.askyesno',return_value=True), \
+             patch.object(a,'submit') as submit, \
+             patch.object(a.lib,'move_range') as move:
+            a.move_selected_tracks(1)
+            submit.assert_called_once()
+            submit.call_args.args[1]()
+        move.assert_called_once_with('synthetic',0,1,2,['spotify:track:1','spotify:track:2'])
+
     def test_connected_button_and_logout_state(self):
         a=self.app
         self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
