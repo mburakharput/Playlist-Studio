@@ -274,6 +274,60 @@ class DesktopTests(unittest.TestCase):
                 submit.assert_not_called()
         self.assertFalse(a.backup_tree.selection())
 
+    def test_refresh_keeps_history_and_backup_selection_by_record_id(self):
+        a=self.app
+        a.store.put('backup','saved',{'id':'saved',
+            'playlist':{'id':'x','name':'Saved'},'entries':[{'item':track(1)}]})
+        a.store.put('operation','saved-operation',{'action':'Ekle',
+            'status':'Tamamlandı','added':[track(1)['uri']],'removed':[]})
+        a.refresh_local()
+        a.history_tree.selection_set(str(a.history_ids.index('saved-operation')))
+        a.backup_tree.selection_set(str(a.backup_ids.index('saved')))
+        a.store.put('operation','newer-operation',{'action':'Çıkar',
+            'status':'Tamamlandı','added':[],'removed':[]})
+        a.store.put('backup','newer-backup',{'id':'newer-backup',
+            'playlist':{'id':'y','name':'Newer'},'entries':[]})
+        a.refresh_local()
+        self.assertEqual(a.selected_record_key(a.history_tree,a.history_ids),'saved-operation')
+        self.assertEqual(a.selected_record_key(a.backup_tree,a.backup_ids),'saved')
+
+    def test_refresh_shows_incomplete_backup_without_crashing(self):
+        a=self.app
+        a.store.put('backup','incomplete',{'id':'incomplete','entries':[]})
+        a.refresh_local()
+        index=a.backup_ids.index('incomplete')
+        self.assertIn('Yedek bilgisi eksik',a.backup_tree.item(str(index),'values'))
+        a.backup_tree.selection_set(str(index))
+        with patch('app.simpledialog.askstring') as prompt,patch.object(a,'submit') as submit:
+            with self.assertRaisesRegex(ValueError,'geçersiz'):
+                a.restore_backup()
+        prompt.assert_not_called()
+        submit.assert_not_called()
+
+    def test_operation_details_mark_invalid_recovery_as_unavailable(self):
+        a=self.app
+        a.store.put('backup','bad-recovery',{'id':'bad-recovery','entries':[]})
+        a.store.put('operation','bad-operation',{'action':'Taşı','status':'Durdu',
+            'backup':'bad-recovery','added':[],'removed':[]})
+        a.refresh_local()
+        a.history_tree.selection_set(str(a.history_ids.index('bad-operation')))
+        with patch('app.messagebox.showinfo') as show,patch.object(a,'submit') as submit:
+            a.show_operation_details()
+        self.assertIn('Geçersiz kayıt',show.call_args.args[1])
+        self.assertNotIn('Kurtarma: Geçmiş',show.call_args.args[1])
+        submit.assert_not_called()
+
+    def test_refresh_clears_selection_when_record_disappears(self):
+        a=self.app
+        a.store.put('operation','temporary',{'action':'Ekle','status':'Tamamlandı',
+            'added':[],'removed':[]})
+        a.refresh_local()
+        a.history_tree.selection_set(str(a.history_ids.index('temporary')))
+        # The local view changes its account namespace without touching user data.
+        a.store.account='synthetic-other-account'
+        a.refresh_local()
+        self.assertFalse(a.history_tree.selection())
+
     def test_local_backup_button_requires_explicit_confirmation(self):
         a=self.app
         target=Path(self.tmp.name)/'manual-backup.sqlite3'
