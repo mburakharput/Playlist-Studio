@@ -42,7 +42,10 @@ class QueueController:
                 # The UI callback is part of completion: if it fails, App.safe
                 # must report the error rather than a later "Tamamlandı".
                 def finish(value=value,done=done,title=title):
-                    done(value)
+                    try:
+                        done(value)
+                    except Exception as exc:
+                        raise RuntimeError('İşlem sonucu gösterilemedi ('+title+'): '+str(exc)) from exc
                     self.status.set('Tamamlandı: '+title)
                 self.post(finish)
             except Cancelled:
