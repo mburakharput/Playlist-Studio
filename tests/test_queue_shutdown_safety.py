@@ -11,7 +11,7 @@ from queue_controller import QueueController
 class QueueShutdownTests(unittest.TestCase):
     def test_app_inherits_extracted_queue_controller(self):
         self.assertTrue(issubclass(App, QueueController))
-        for method in ('post','drain','submit','worker','show_queue','pause','cancel'):
+        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','pause','cancel'):
             with self.subTest(method=method):
                 self.assertIs(getattr(App, method), getattr(QueueController, method))
 
@@ -26,6 +26,35 @@ class QueueShutdownTests(unittest.TestCase):
         self.assertTrue(control.cancelled.is_set())
         self.assertTrue(jobs.empty())
         self.assertEqual(jobs.unfinished_tasks, 0)
+
+    def test_queue_snapshot_is_non_destructive(self):
+        jobs=queue.Queue()
+        jobs.put(('first',lambda:None,lambda _:None,'offline'))
+        jobs.put(('second',lambda:None,lambda _:None,'offline'))
+        control=SimpleNamespace(paused=threading.Event(),cancelled=threading.Event())
+        fake=SimpleNamespace(jobs=jobs,active=True,active_title='Active',
+                             api=SimpleNamespace(control=control))
+        snap=App.queue_snapshot(fake)
+        self.assertEqual(snap['state'],'Çalışıyor')
+        self.assertEqual(snap['active'],'Active')
+        self.assertEqual(snap['pending'],['first','second'])
+        self.assertEqual(jobs.qsize(),2)
+        self.assertEqual(jobs.unfinished_tasks,2)
+        control.paused.set()
+        self.assertEqual(App.queue_snapshot(fake)['state'],'Duraklatıldı')
+        control.cancelled.set()
+        self.assertEqual(App.queue_snapshot(fake)['state'],'İptal bekleniyor')
+        fake.active=False
+        self.assertEqual(App.queue_snapshot(fake)['state'],'Hazır')
+
+    def test_snapshot_omits_shutdown_sentinel(self):
+        jobs=queue.Queue()
+        jobs.put(None)
+        control=SimpleNamespace(paused=threading.Event(),cancelled=threading.Event())
+        fake=SimpleNamespace(jobs=jobs,active=False,active_title='',
+                             api=SimpleNamespace(control=control))
+        self.assertEqual(App.queue_snapshot(fake)['pending'],[])
+        self.assertEqual(jobs.unfinished_tasks,1)
 
     def test_submit_refuses_new_job_while_closing(self):
         for closing, closed in ((True, False), (False, True)):
