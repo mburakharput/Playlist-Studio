@@ -80,6 +80,15 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(a.compare_sources.curselection())
         self.assertFalse(a.rule_sources.curselection())
 
+    def test_single_playlist_action_rejects_multiple_selected_lists(self):
+        a=self.app
+        a.set_playlists([{'id':'one','name':'One'},{'id':'two','name':'Two'}])
+        a.playlist_tree.selection_set(('0','1'))
+        with self.assertRaisesRegex(ValueError,'yalnızca bir playlist'):
+            a.selected_playlist()
+        a.playlist_tree.selection_set('1')
+        self.assertEqual(a.selected_playlist()['id'],'two')
+
     def test_selected_playlist_rejects_stale_row_index(self):
         a=self.app
         a.set_playlists([{'id':'alpha','name':'Alpha'}])
