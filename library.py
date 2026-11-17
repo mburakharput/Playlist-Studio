@@ -222,10 +222,20 @@ class Library:
         target=self.api.create(name)
         job=self.journal('Yedekten yeni liste',target=target['id'],backup=backup_id,skipped=len(entries)-len(uris))
         try:
+            expected_snapshot=None
             for i in range(0,len(uris),100):
+                # Restore may span multiple requests. Stop rather than write
+                # into a playlist another Spotify client has since modified.
+                if i:
+                    live_snapshot=self.api.playlist(target['id']).get('snapshot_id') if expected_snapshot else None
+                    if not live_snapshot or live_snapshot!=expected_snapshot:
+                        raise RuntimeError('Geri yüklenen playlist işlem sırasında değişti. Tamamlanan parçalar korundu; listeyi kontrol edin.')
                 batch=uris[i:i+100]
-                self.api.request('/playlists/'+target['id']+'/items','POST',{'uris':batch})
-                job['added'].extend(batch);self.store.put('operation',job['id'],job)
+                result=self.api.request('/playlists/'+target['id']+'/items','POST',{'uris':batch})
+                job['added'].extend(batch)
+                expected_snapshot=result.get('snapshot_id')
+                job['snapshot_after']=expected_snapshot
+                self.store.put('operation',job['id'],job)
             job['status']='Tamamlandı';return target
         except Exception:job['status']='Kısmi geri yükleme';raise
         finally:self.store.put('operation',job['id'],job)
