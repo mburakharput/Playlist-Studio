@@ -34,10 +34,10 @@ class Updates(unittest.TestCase):
         self.config['version']='2.0';self.assertIsNone(u.candidate(self.config,self.release))
     def test_missing_digest_rejected(self):
         del self.release['assets'][0]['digest']
-        with self.assertRaises(u.UpdateError):u.candidate(self.config,self.release)
+        with self.assertRaises(u.UpdateError):self.signed()
     def test_wrong_repository_rejected(self):
         self.release['assets'][0]['browser_download_url']=self.release['assets'][0]['browser_download_url'].replace('owner/releases','attacker/releases')
-        with self.assertRaises(u.UpdateError):u.candidate(self.config,self.release)
+        with self.assertRaises(u.UpdateError):self.signed()
     def test_redirect_restrictions(self):
         for url in ['http://github.com/a','https://github.com.evil.test/a','file:///tmp/a','https://user:secret@github.com/a','https://github.com:444/a']:
             with self.assertRaises(u.UpdateError):u.allowed_url(url)
