@@ -12,7 +12,7 @@ from queue_controller import QueueController
 class QueueShutdownTests(unittest.TestCase):
     def test_app_inherits_extracted_queue_controller(self):
         self.assertTrue(issubclass(App, QueueController))
-        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','queue_lines','retained_queue_selection','pause','cancel'):
+        for method in ('post','drain','submit','worker','show_queue','queue_snapshot','queue_lines','retained_queue_selection','pause','cancel','clear_pending'):
             with self.subTest(method=method):
                 self.assertIs(getattr(App, method), getattr(QueueController, method))
 
@@ -27,6 +27,39 @@ class QueueShutdownTests(unittest.TestCase):
         self.assertTrue(control.cancelled.is_set())
         self.assertTrue(jobs.empty())
         self.assertEqual(jobs.unfinished_tasks, 0)
+
+    def test_clear_pending_preserves_active_control_and_queue_accounting(self):
+        jobs=queue.Queue()
+        jobs.put(('first',lambda:None,lambda _:None,'offline'))
+        jobs.put(('second',lambda:None,lambda _:None,'offline'))
+        control=SimpleNamespace(cancelled=threading.Event(),paused=threading.Event())
+        statuses=[]
+        fake=SimpleNamespace(jobs=jobs,api=SimpleNamespace(control=control),
+                             status=SimpleNamespace(set=statuses.append))
+        self.assertEqual(App.clear_pending(fake),2)
+        self.assertEqual(jobs.unfinished_tasks,0)
+        self.assertTrue(jobs.empty())
+        self.assertFalse(control.cancelled.is_set())
+        self.assertFalse(control.paused.is_set())
+        self.assertIn('2 bekleyen iş',statuses[-1])
+
+    def test_clear_pending_preserves_shutdown_sentinel(self):
+        jobs=queue.Queue()
+        jobs.put(('queued',lambda:None,lambda _:None,'offline'))
+        jobs.put(None)
+        fake=SimpleNamespace(jobs=jobs,status=SimpleNamespace(set=lambda _:None))
+        self.assertEqual(App.clear_pending(fake),1)
+        self.assertIsNone(jobs.get_nowait())
+        self.assertEqual(jobs.unfinished_tasks,1)
+        jobs.task_done()
+        self.assertEqual(jobs.unfinished_tasks,0)
+
+    def test_clear_pending_empty_queue_is_safe(self):
+        jobs=queue.Queue()
+        statuses=[]
+        fake=SimpleNamespace(jobs=jobs,status=SimpleNamespace(set=statuses.append))
+        self.assertEqual(App.clear_pending(fake),0)
+        self.assertIn('0 bekleyen iş',statuses[-1])
 
     def test_queue_snapshot_is_non_destructive(self):
         jobs=queue.Queue()
