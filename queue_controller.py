@@ -41,7 +41,9 @@ class QueueController:
                 value=fn()
                 # The UI callback is part of completion: if it fails, App.safe
                 # must report the error rather than a later "Tamamlandı".
-                def finish(value=value,done=done,title=title):
+                def finish(value=value,done=done,title=title,account=account):
+                    if account!=self.store.account:
+                        raise ValueError('Hesap değişti; '+title+' sonucunu yeni hesaba uygulamadık.')
                     try:
                         done(value)
                     except Exception as exc:
