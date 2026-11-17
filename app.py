@@ -816,7 +816,7 @@ class App(QueueController):
                 parent=self.root):
             return
         def finished(path):
-            messagebox.showinfo('Yedek tamamlandı','Yerel veritabanı yedeği oluşturuldu:\\n'+str(path),parent=self.root)
+            messagebox.showinfo('Yedek tamamlandı','Yerel veritabanı yedeği oluşturuldu:\n'+str(path),parent=self.root)
         self.submit('Yerel veritabanı yedeği',lambda:self.store.backup_to(target),finished,connected=False)
 
     def backup_selected(self):
