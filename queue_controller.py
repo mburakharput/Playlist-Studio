@@ -39,8 +39,12 @@ class QueueController:
             try:
                 if account!=self.store.account:raise ValueError('Hesap değişti. İşi yeni hesapta yeniden başlatın.')
                 value=fn()
-                self.post(lambda value=value,done=done:done(value))
-                self.post(lambda title=title:self.status.set('Tamamlandı: '+title))
+                # The UI callback is part of completion: if it fails, App.safe
+                # must report the error rather than a later "Tamamlandı".
+                def finish(value=value,done=done,title=title):
+                    done(value)
+                    self.status.set('Tamamlandı: '+title)
+                self.post(finish)
             except Cancelled:
                 self.post(lambda title=title:self.status.set('İptal edildi: '+title+' · Tamamlanan adımlar kaydedildi.'))
             except Exception as exc:
