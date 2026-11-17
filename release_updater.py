@@ -29,9 +29,9 @@ def open_url(url):
 
 def safe_installer_name(name):
     """Accept one plain Windows EXE basename; never a path, URL or traversal."""
-    if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,199}\\.exe',name,re.I):
+    if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,199}\.exe',name,re.I):
         raise UpdateError('İmzalı kurulum dosyasının adı güvenli değil.')
-    if name in ('.','..') or '..' in name or name.endswith((' ','.')) or any(ch in name for ch in ('/', '\\\\', ':', '?', '#', '%')):
+    if name in ('.','..') or '..' in name or name.endswith((' ','.')) or any(ch in name for ch in ('/', '\\', ':', '?', '#', '%')):
         raise UpdateError('İmzalı kurulum dosyasının adı güvenli değil.')
     return name
 
