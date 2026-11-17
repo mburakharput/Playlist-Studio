@@ -194,3 +194,9 @@ Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en faz
 ## Kuyruk hataları ve arama — toplu güvenilirlik paketi
 
 İşlem Merkezi hata penceresinde **başarısız işin adı** gösterilir; hata durumunda aynı iş otomatik baştan çalıştırılmaz. Kuyruk satırları güncellenirken yinelenen iş adları birbirine karıştırılmaz: yalnız aynı konumdaki aynı satırın seçimi korunur. Playlist ve parça aramalarında girilen ifadenin başındaki/sonundaki boşluklar arama için yok sayılır; kullanıcı kutusundaki asıl metin değiştirilmez. Bu düzenlemeler `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` içindeki çevrimdışı testlerle kapsanır.
+
+## Çoklu seçim, filtre sıfırlama ve bekleyen işler
+
+Playlist listesinde birden fazla kayıt seçildiyse sıralama ve filtre değişikliklerinde **görünür kalan tüm seçimler** playlist kimliğine göre korunur. Filtre nedeniyle görünmeyen kayıtlar seçili kalmaz. **Filtreleri sıfırla** düğmesi aramayı, yalnız sabitlenenleri, sıralama, sahiplik ve kategori filtrelerini varsayılana döndürür; Spotify'da değişiklik yapmaz.
+
+**İşlem Merkezi → Bekleyenleri temizle** yalnızca sıradaki işleri kuyruktan kaldırır. Çalışan işe iptal sinyali göndermez ve uygulama kapanış işaretini korur. **İptal et** düğmesi önceki davranışını sürdürür. İşlemin kaldırılması kullanıcıya durum satırında bildirilir. Regresyon testleri `tests/test_ui.py` ve `tests/test_queue_shutdown_safety.py` içindedir.
