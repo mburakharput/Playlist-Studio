@@ -248,11 +248,29 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.lib.clean_duplicates('source')
         self.assertFalse(self.api.writes)
 
+    def test_clean_rejects_over_100_unique_without_modifying_original(self):
+        self.api.lists['source']=[track(i) for i in range(101)]+[track(1)]
+        before=[t['uri'] for t in self.api.lists['source']]
+        with self.assertRaisesRegex(ValueError,'100’den fazla'):
+            self.lib.clean_duplicates('source')
+        self.assertEqual([t['uri'] for t in self.api.lists['source']],before)
+        self.assertFalse(self.api.writes)
+        self.assertEqual(len(self.store.list('backup')),1)
+
+    def test_clean_exactly_100_unique_uses_only_one_replace(self):
+        self.api.lists['source']=[track(i) for i in range(100)]+[track(1)]
+        job=self.lib.clean_duplicates('source')
+        self.assertEqual(job['written'],100)
+        self.assertEqual(job['removed_count'],1)
+        self.assertEqual(job['status'],'Tamamlandı')
+        self.assertEqual([method for path,method,data in self.api.writes],['PUT'])
+        self.assertEqual(len(self.api.lists['source']),100)
+
     def test_clean_failure_keeps_recovery_backup(self):
         self.api.lists['source']=[track(1),track(1)];self.api.fail=lambda p,m,d:m=='PUT'
         with self.assertRaises(RuntimeError):self.lib.clean_duplicates('source')
         self.assertEqual(len(self.store.list('backup')),1)
-        self.assertIn('Kısmi',self.store.list('operation')[0][1]['status'])
+        self.assertIn('belirsiz',self.store.list('operation')[0][1]['status'])
 
     def test_undo_is_persistent(self):
         job=self.lib.add('target',[track(1)]);self.lib.undo_add(job['id'])
