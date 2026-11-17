@@ -150,3 +150,7 @@ Arka plan iş sıralaması, duraklatma/iptal, kuyruk penceresi ve ana Tk iş par
 ## İşlem Merkezi görünümü
 
 Alt çubuktaki **İşlem Merkezi** düğmesi çalışan işin adını, bekleyen işleri ve toplam bekleyen iş sayısını gösterir. İşin durumu *Hazır*, *Çalışıyor*, *Duraklatıldı* veya *İptal bekleniyor* olarak belirtilir. Duraklat/Devam et ve İptal et düğmeleri, işlem durumuna göre etkinleştirilir. İşlem Merkezi yalnız mevcut kuyruğu görüntüler; liste güncellemesi işleri tüketmez. Spotify istekleri ortasında zorla sonlandırma veya tamamlanmamış yazma işlemlerinin otomatik yeniden denenmesi yapılmaz. Bu davranış `tests/test_queue_shutdown_safety.py` içinde test edilir.
+
+## Playlist görünüm modülü
+
+`playlist_view_controller.py` playlist filtreleme/sıralama, yerel sabitleme ve parça listesinin görünüm/seçim yönetimini `app.py` dışına taşır. Sıra bilgisi olmayan parçalar artık aynı boş sıra anahtarından dolayı birlikte seçilmez; seçim satır nesnesine göre korunur. Arama kutularında **Esc** ile filtre temizlenebilir, seçim özeti görünen ve toplam parça sayısını ayrı gösterir. Spotify veri değiştirme işlemleri mevcut güvenlik kontrollerinde kalır. Yerel regresyon testleri `tests/test_ui.py` içindedir.
