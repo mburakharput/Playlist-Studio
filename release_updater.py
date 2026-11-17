@@ -99,6 +99,8 @@ def signed_item(config,item):
     try:
         signed=_manifest_json(manifest)
         name=safe_installer_name(signed['name'])
+        if not name.startswith(config['asset_prefix']+'-'):
+            raise ValueError('Installer does not belong to this application')
         size=signed['size']
         digest=signed['sha256']
         if type(size) is not int or not 0<size<=2*1024**3 or not isinstance(digest,str) or not re.fullmatch(r'[0-9a-f]{64}',digest):
