@@ -184,6 +184,8 @@ class App(QueueController, PlaylistViewController):
     def selected_playlist(self):
         selected=self.playlist_tree.selection()
         if not selected:raise ValueError('Önce bir playlist seçin.')
+        if len(selected)!=1:
+            raise ValueError('Bu işlem için yalnızca bir playlist seçin.')
         try:
             index=int(selected[0])
             if index<0 or index>=len(self.playlist_view):raise ValueError
