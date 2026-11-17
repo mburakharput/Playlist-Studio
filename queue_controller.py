@@ -177,8 +177,8 @@ class QueueController:
                 self.jobs.unfinished_tasks-=removed
                 if self.jobs.unfinished_tasks==0:self.jobs.all_tasks_done.notify_all()
                 self.jobs.not_full.notify_all()
-        if self.active:
-            self.status.set('İptal istendi: '+self.active_title+' · %s bekleyen iş kaldırıldı.'%removed)
+        if getattr(self,'active',False):
+            self.status.set('İptal istendi: '+getattr(self,'active_title','İşlem')+' · %s bekleyen iş kaldırıldı.'%removed)
         else:
             self.status.set('%s bekleyen iş kaldırıldı; çalışan iş yok.'%removed)
 
