@@ -247,18 +247,22 @@ class Library:
             raise ValueError('Liste yerel, erişilemeyen veya şarkı dışı kayıt içeriyor. Orijinali korumak için tekrarsız yeni liste oluşturun.')
         cleaned=unique(tracks)
         if len(cleaned)==len(tracks):return {'removed_count':0}
+        # Spotify's replace request is limited to 100 URIs. Replacing the
+        # first batch then appending the rest would temporarily truncate the
+        # original playlist and might leave it incomplete on failure.
+        if len(cleaned)>100:
+            raise ValueError('100’den fazla benzersiz parça var. Orijinal playlist korunuyor; tekrarsız yeni liste oluşturun.')
         if self.api.playlist(pid).get('snapshot_id')!=backup['playlist'].get('snapshot_id'):
             raise RuntimeError('Önizlemeden sonra liste değişti; temizlik uygulanmadı.')
         job=self.journal('Aynı URI tekrarlarını temizle',target=pid,backup=backup['id'],removed_count=len(tracks)-len(cleaned),written=0)
         try:
-            uris=[t['uri'] for t in cleaned]
-            for i in range(0,len(uris),100):
-                batch=uris[i:i+100]
-                self.api.request('/playlists/'+pid+'/items','PUT' if i==0 else 'POST',{'uris':batch})
-                job['written']+=len(batch);self.store.put('operation',job['id'],job)
+            result=self.api.request('/playlists/'+pid+'/items','PUT',
+                                    {'uris':[t['uri'] for t in cleaned]})
+            job['written']=len(cleaned)
+            job['snapshot_after']=result.get('snapshot_id')
             job['status']='Tamamlandı';return job
         except Exception:
-            job['status']='Kısmi temizlik; yedekten yeni liste oluşturun';raise
+            job['status']='Temizlik sonucu belirsiz; yedekten yeni liste oluşturun';raise
         finally:self.store.put('operation',job['id'],job)
 
     def undo_add(self, operation_id):
