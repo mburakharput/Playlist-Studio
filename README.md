@@ -204,3 +204,7 @@ Playlist listesinde birden fazla kayıt seçildiyse sıralama ve filtre değişi
 ## İşlem kuyruğu kapanış güvenliği
 
 **İptal et**, çalışan işin iptal sinyalini ayarlar ve yalnız bekleyen işleri kaldırır; uygulamanın worker kapanış işareti (`None`) kuyrukta korunur. Bekleyen iş sayısı kuyruk görev sayacıyla birlikte güncellenir. Çalışan iş yok ama bekleyen iş varsa İşlem Merkezi artık **Bekliyor** durumunu gösterir; boş kuyrukta **Hazır** gösterilir. **Filtreleri sıfırla**, filtre değerlerini önce varsayılanlarına getirip arama değişkeninden tek son yenileme tetikler. Bu davranışlar `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` ile kapsanır.
+
+## Duraklatma/iptal durumu ve seçili playlist özeti
+
+İptal sinyali verilmiş etkin iş yeniden duraklatılamaz. **Duraklat / Devam et** durum satırında etkin işin adını, **İptal et** ise gerçekten çalışan iş olup olmadığını belirtir; iptal edilen işlerin tamamlanmış adımları korunur. İşlem Merkezi ve worker hata/iptal bildirimi iş adını içerir. Playlist listesinin özet satırı, filtrelenmiş toplamın yanında o anda **görünür olarak seçili kayıt sayısını** gösterir; filtre dışındaki seçimler korunmuş gibi gösterilmez. `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` bu davranışları sınar.
