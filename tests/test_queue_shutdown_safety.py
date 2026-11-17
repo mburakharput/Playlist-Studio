@@ -28,6 +28,35 @@ class QueueShutdownTests(unittest.TestCase):
         self.assertTrue(jobs.empty())
         self.assertEqual(jobs.unfinished_tasks, 0)
 
+    def test_cancel_preserves_shutdown_sentinel_and_queue_accounting(self):
+        jobs=queue.Queue()
+        jobs.put(('queued',lambda:None,lambda _:None,'offline'))
+        jobs.put(None)
+        control=SimpleNamespace(cancelled=threading.Event(),paused=threading.Event())
+        control.paused.set()
+        statuses=[]
+        fake=SimpleNamespace(jobs=jobs,api=SimpleNamespace(control=control),
+                             status=SimpleNamespace(set=statuses.append))
+        App.cancel(fake)
+        self.assertTrue(control.cancelled.is_set())
+        self.assertFalse(control.paused.is_set())
+        self.assertEqual(jobs.unfinished_tasks,1)
+        self.assertIsNone(jobs.get_nowait())
+        jobs.task_done()
+        self.assertEqual(jobs.unfinished_tasks,0)
+        self.assertIn('1 bekleyen iş',statuses[-1])
+
+    def test_cancel_with_only_shutdown_sentinel_is_safe(self):
+        jobs=queue.Queue()
+        jobs.put(None)
+        control=SimpleNamespace(cancelled=threading.Event(),paused=threading.Event())
+        fake=SimpleNamespace(jobs=jobs,api=SimpleNamespace(control=control),
+                             status=SimpleNamespace(set=lambda _:None))
+        App.cancel(fake)
+        self.assertIsNone(jobs.get_nowait())
+        jobs.task_done()
+        self.assertEqual(jobs.unfinished_tasks,0)
+
     def test_clear_pending_preserves_active_control_and_queue_accounting(self):
         jobs=queue.Queue()
         jobs.put(('first',lambda:None,lambda _:None,'offline'))
