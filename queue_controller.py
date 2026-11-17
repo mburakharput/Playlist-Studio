@@ -49,19 +49,55 @@ class QueueController:
             finally:
                 self.active=False;self.active_title='';self.jobs.task_done();self.post(self.refresh_local)
 
+    def queue_snapshot(self):
+        """Read-only queue state for the Tk main thread; no job is consumed."""
+        with self.jobs.mutex:
+            pending=[job[0] for job in self.jobs.queue if job is not None]
+        active=bool(self.active)
+        control=self.api.control
+        paused=active and control.paused.is_set()
+        cancelling=active and control.cancelled.is_set()
+        if cancelling:
+            state='İptal bekleniyor'
+        elif paused:
+            state='Duraklatıldı'
+        elif active:
+            state='Çalışıyor'
+        else:
+            state='Hazır'
+        return {'state':state,'active':self.active_title if active else None,
+                'pending':pending,'paused':paused,'cancelling':cancelling}
+
     def show_queue(self):
-        window=tk.Toplevel(self.root);window.title('İş kuyruğu');window.geometry('520x360');window.transient(self.root)
-        ttk.Label(window,text='Etkin ve bekleyen işler',style='Title.TLabel').pack(anchor='w',padx=16,pady=(16,8))
-        listing=tk.Listbox(window,height=10,exportselection=False);listing.pack(fill='both',expand=True,padx=16,pady=8)
-        note=ttk.Label(window,text='İptal, çalışan ağ isteği tamamlandıktan sonra uygulanır.',style='Muted.TLabel');note.pack(anchor='w',padx=16,pady=(0,12))
+        window=tk.Toplevel(self.root);window.title('İşlem Merkezi');window.geometry('560x420');window.transient(self.root)
+        header=ttk.Frame(window,padding=(16,14));header.pack(fill='x')
+        ttk.Label(header,text='İşlem Merkezi',style='Title.TLabel').pack(anchor='w')
+        summary=tk.StringVar(value='İşlem durumu okunuyor…')
+        ttk.Label(header,textvariable=summary,style='Muted.TLabel').pack(anchor='w',pady=(5,0))
+        listing=tk.Listbox(window,height=11,exportselection=False)
+        listing.pack(fill='both',expand=True,padx=16,pady=8)
+        controls=ttk.Frame(window,padding=(16,4));controls.pack(fill='x')
+        pause_button=ttk.Button(controls,text='Duraklat / Devam et',command=self.pause)
+        pause_button.pack(side='left',padx=(0,8))
+        cancel_button=ttk.Button(controls,text='İptal et',command=self.cancel)
+        cancel_button.pack(side='left')
+        ttk.Label(window,text='İptal, devam eden ağ isteği bittikten sonra uygulanır.',
+                  style='Muted.TLabel').pack(anchor='w',padx=16,pady=(4,14))
         def refresh_list():
             try:
                 if not window.winfo_exists():return
             except tk.TclError:return
+            snapshot=self.queue_snapshot()
+            count=len(snapshot['pending'])
+            summary.set('%s · Bekleyen iş: %s'%(snapshot['state'],count))
             listing.delete(0,'end')
-            listing.insert('end','Çalışıyor · '+self.active_title if self.active else 'Etkin iş yok')
-            with self.jobs.mutex:pending=[job[0] for job in self.jobs.queue if job is not None]
-            for index,title in enumerate(pending,1):listing.insert('end','Bekliyor %s · %s'%(index,title))
+            listing.insert('end',
+                           snapshot['state']+' · '+snapshot['active'] if snapshot['active'] else 'Etkin iş yok')
+            for index,title in enumerate(snapshot['pending'],1):
+                listing.insert('end','Bekliyor %s · %s'%(index,title))
+            pause_button.configure(state='normal' if snapshot['active'] and not snapshot['cancelling'] else 'disabled',
+                                   text='Devam et' if snapshot['paused'] else 'Duraklat')
+            cancel_button.configure(state='normal' if snapshot['active'] or count else 'disabled')
             if not self.closed:window.after(350,refresh_list)
         refresh_list()
 
