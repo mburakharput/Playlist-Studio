@@ -211,6 +211,42 @@ class QueueShutdownTests(unittest.TestCase):
                     App.submit(fake, 'new task', lambda: None, connected=False)
                 self.assertTrue(fake.jobs.empty())
 
+    def test_worker_does_not_report_success_when_ui_callback_fails(self):
+        jobs=queue.Queue()
+        jobs.put(('Render result',lambda:'result',
+                  lambda value:(_ for _ in ()).throw(ValueError('UI failed')),'offline'))
+        jobs.put(None)
+        messages=[]
+        callbacks=[]
+        fake=SimpleNamespace(jobs=jobs,closed=False,active=False,active_title='',
+                             api=SimpleNamespace(control=None),
+                             store=SimpleNamespace(account='offline'),
+                             status=SimpleNamespace(set=messages.append),
+                             post=callbacks.append,refresh_local=lambda:None)
+        App.worker(fake)
+        with self.assertRaisesRegex(ValueError,'UI failed'):
+            callbacks[1]()
+        self.assertFalse(any(message=='Tamamlandı: Render result' for message in messages))
+        self.assertEqual(jobs.unfinished_tasks,0)
+
+    def test_worker_reports_success_after_ui_callback(self):
+        jobs=queue.Queue()
+        received=[]
+        jobs.put(('Render result',lambda:'result',received.append,'offline'))
+        jobs.put(None)
+        messages=[]
+        callbacks=[]
+        fake=SimpleNamespace(jobs=jobs,closed=False,active=False,active_title='',
+                             api=SimpleNamespace(control=None),
+                             store=SimpleNamespace(account='offline'),
+                             status=SimpleNamespace(set=messages.append),
+                             post=callbacks.append,refresh_local=lambda:None)
+        App.worker(fake)
+        callbacks[1]()
+        self.assertEqual(received,['result'])
+        self.assertEqual(messages[-1],'Tamamlandı: Render result')
+        self.assertEqual(jobs.unfinished_tasks,0)
+
     def test_worker_error_mentions_failed_job_without_retry(self):
         jobs=queue.Queue()
         def fail():
