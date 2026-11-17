@@ -242,6 +242,38 @@ class DesktopTests(unittest.TestCase):
         self.assertIn('otomatik tekrar edilmez',detail)
         submit.assert_not_called()
 
+    def test_select_operation_backup_locates_saved_backup_without_restoring(self):
+        a=self.app
+        a.store.put('backup','recovery',{'id':'recovery',
+            'playlist':{'id':'synthetic','name':'Recovery playlist'},
+            'entries':[{'item':track(1)}]})
+        a.store.put('operation','partial',{'action':'Taşı',
+            'status':'Taşıma durdu','backup':'recovery','added':[],'removed':[]})
+        a.refresh_local()
+        a.history_tree.selection_set(str(a.history_ids.index('partial')))
+        with patch.object(a,'submit') as submit,patch.object(a.lib,'restore') as restore:
+            a.select_operation_backup()
+        self.assertEqual(a.backup_ids[int(a.backup_tree.selection()[0])],'recovery')
+        self.assertIn('ayrıca onayınızla',a.status.get())
+        submit.assert_not_called()
+        restore.assert_not_called()
+
+    def test_select_operation_backup_rejects_missing_or_invalid_backup(self):
+        a=self.app
+        a.store.put('operation','no-backup',{'action':'Ekle','status':'Tamamlandı',
+            'added':[],'removed':[]})
+        a.store.put('operation','missing',{'action':'Taşı','status':'Durdu',
+            'backup':'not-found','added':[],'removed':[]})
+        a.refresh_local()
+        for key in ('no-backup','missing'):
+            with self.subTest(key=key):
+                a.history_tree.selection_set(str(a.history_ids.index(key)))
+                with patch.object(a,'submit') as submit:
+                    with self.assertRaisesRegex(ValueError,'yedek'):
+                        a.select_operation_backup()
+                submit.assert_not_called()
+        self.assertFalse(a.backup_tree.selection())
+
     def test_local_backup_button_requires_explicit_confirmation(self):
         a=self.app
         target=Path(self.tmp.name)/'manual-backup.sqlite3'
