@@ -1,4 +1,4 @@
-# Playlist Studio 4.3
+# Playlist Studio 4.3.4
 
 Playlist yönetimi, karşılaştırma, aktarım, yedekleme ve kişisel Hareketli/Slow
 düzenlemesi için Windows masaüstü uygulaması.
@@ -86,13 +86,12 @@ etiket ve yedekler Spotify hesabına göre ayrılır. Yerel veritabanının tama
 python -B -m unittest discover -s tests -v
 ```
 
-85 otomatik test başarılıdır. Bunlar 31 eski yanlış eşleştirme örneğinin
+Önceki 4.3 doğrulamasında 85 otomatik test başarılıydı. Sonraki değişikliklerin güncel test sonucu ayrıca doğrulanmalıdır. Bunlar 31 eski yanlış eşleştirme örneğinin
 reddedilmesini de kapsar. Spotify yanıtları taklit edilmiştir.
 Windows EXE açılışı ve sekmeler örnek verilerle kontrol edilmiştir.
 Canlı Spotify girişi ve gerçek playlist değişiklikleri henüz doğrulanmamıştır.
 
-Windows paketini yeniden üretmek için `DERLE.bat` kullanılır (derleme için
-PyInstaller indirilir). EXE imzalı değildir; otomatik güncelleme kurulumu yoktur.
+Windows paketini yeniden üretmek için `DERLE.bat` kullanılır. Sürüm 4.3.4 yapılandırmasında Inno Setup ile Program Files kurulumu ve Ed25519 manifest doğrulamalı güncelleme kodu bulunur. Windows Authenticode yayıncı imzası yoktur; canlı güncelleme ve kurulum sonuçları ayrıca doğrulanmalıdır.
 
 Örnek verilerle açmak için:
 
@@ -135,3 +134,7 @@ uygulamalarda erişim olmayabilir. 403/404/410 durumunda açıklama gösterilir,
 manuel etiketler korunur, veri olmayan parçalar tahminle doldurulmaz.
 Kaynak: https://developer.spotify.com/documentation/web-api/reference/get-several-audio-features
 Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanmadı.
+
+## Yerel Windows testleri (Actions kullanmadan)
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-local-windows.ps1 -IncludeApplicationTests` komutu testleri geçici kullanıcı veri diziniyle çalıştırır. Kurulum yapmaz, kişisel Spotify verilerine dokunmaz. Gerçek kurulumu ayrı test ortamında doğrulamadan yeni sürüm yayımlamayın.
