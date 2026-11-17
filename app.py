@@ -141,6 +141,7 @@ class App:
         self.drain_after=self.root.after(80,self.drain)
 
     def submit(self, title, fn, done=lambda result:None, connected=True):
+        if self.closing or self.closed:raise ValueError('Uygulama kapatılırken yeni işlem başlatılamaz.')
         if connected and not self.api.user_id:raise ValueError('Önce Spotify’a bağlanın veya Ayarlar’dan kayıtlı oturumu açın.')
         self.jobs.put((title,fn,done,self.store.account))
         self.status.set('%s · Kuyruktaki iş: %s'%(title,self.jobs.qsize()))
@@ -150,7 +151,9 @@ class App:
             job=self.jobs.get()
             if job is None:self.jobs.task_done();return
             title,fn,done,account=job
-            if self.closed:return
+            if self.closed:
+                self.jobs.task_done()
+                return
             self.active=True;self.active_title=title;self.api.control=Control()
             self.post(lambda title=title:self.status.set('Çalışıyor: '+title))
             try:
@@ -996,7 +999,7 @@ if __name__=='__main__':
     if args.smoke_test:root.withdraw()
     application=App(root,args.data_dir)
     if args.demo:
-        root.title('Playlist Studio 4.3 · Örnek veri')
+        root.title('Playlist Studio '+VERSION+' · Örnek veri')
         application.set_playlists([{'id':'demoMoving','name':'Hareketli — Örnek'},{'id':'demoSlow','name':'Slow — Örnek'}])
         application.store.put('playlist-meta','demoMoving',{'category':'Hareketli','folder':'Günlük','note':'Örnek çalışma; Spotify’a bağlı değil'})
         application.store.put('playlist-meta','demoSlow',{'category':'Slow','folder':'Akşam','note':''})
