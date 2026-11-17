@@ -162,3 +162,7 @@ Parça **çıkarma** ve **sıralama** işlemleri, değişiklik yapılmadan önce
 ## Taşıma ve önizleme sonrası değişiklik güvenliği
 
 Bir playlistten diğerine **taşıma** yapılırken önce kaynak yedeklenir, sonra hedefe kopyalama tamamlanır. Kaynağı silmeden hemen önce kaynak girişleri yedekteki hâliyle yeniden karşılaştırılır; farklıysa kaynak silme durdurulur ve hedefte oluşturulan kopya korunur. Kaynakta bulunmayan veya geçersiz parça seçimi de işlem öncesi reddedilir. **Çıkarma** için seçili konumların URI'leri, **sıralama** için tüm playlist URI sırası onay anında kaydedilir ve canlı kaynak yedeğiyle tekrar karşılaştırılır. Uyuşmazlıkta hiçbir silme/sıralama isteği gönderilmez. Bu kontroller yeni bir playlist değişikliğinin aynı anda gerçekleşmesini tamamen kilitlemez; Spotify snapshot kontrolleri ve operasyon kayıtları ayrıca korunur. Çevrimdışı regresyon testleri `tests/test_library.py` ve `tests/test_ui.py` dosyalarındadır.
+
+## Çok parçalı eklemelerde değişiklik kontrolü
+
+100 parçadan büyük ekleme işlerinde her tamamlanmış gruptan sonra Spotify'ın döndürdüğü `snapshot_id` kaydedilir. Sıradaki gruba geçmeden önce playlist'in canlı snapshot kimliğiyle karşılaştırılır. Beklenmeyen değişiklik veya eksik snapshot kimliği varsa yeni yazma isteği gönderilmez; önceki başarılı gruplar işlem günlüğünde kalır ve kullanıcının canlı listeyi kontrol etmesi istenir. Yazma işlemleri otomatik yeniden denenmez. Regresyon testleri `tests/test_library.py` içindedir.
