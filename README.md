@@ -190,3 +190,7 @@ Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en faz
 **İşlem Merkezi** yalnız bir pencere açar: ikinci kez çağrıldığında mevcut pencere öne getirilir; kapandıktan sonra yeniden açılabilir. Boş kuyrukta **Bekleyen iş yok** mesajı gösterilir. Kuyruk değişmemişse liste gereksiz yere yeniden çizilmez; değiştiğinde mevcut satır seçimi mümkün olduğunca korunur. `Esc` pencereyi kapatır. Kuyruk verileri yalnız okunur; duraklatma ve iptal davranışları korunmuştur.
 
 **Playlist’ler** ekranında playlist tablosunda `Ctrl+F` playlist aramasına, parça tablosunda `Ctrl+F` parça aramasına odaklanır. Arama kutularında `Ctrl+A` bütün metni seçer; `Esc` filtreyi temizler. Regresyon testleri `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` dosyalarındadır.
+
+## Kuyruk hataları ve arama — toplu güvenilirlik paketi
+
+İşlem Merkezi hata penceresinde **başarısız işin adı** gösterilir; hata durumunda aynı iş otomatik baştan çalıştırılmaz. Kuyruk satırları güncellenirken yinelenen iş adları birbirine karıştırılmaz: yalnız aynı konumdaki aynı satırın seçimi korunur. Playlist ve parça aramalarında girilen ifadenin başındaki/sonundaki boşluklar arama için yok sayılır; kullanıcı kutusundaki asıl metin değiştirilmez. Bu düzenlemeler `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` içindeki çevrimdışı testlerle kapsanır.
