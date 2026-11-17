@@ -138,3 +138,7 @@ Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanm
 ## Yerel Windows testleri (Actions kullanmadan)
 
 `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-local-windows.ps1 -IncludeApplicationTests` komutu testleri geçici kullanıcı veri diziniyle çalıştırır. Kurulum yapmaz, kişisel Spotify verilerine dokunmaz. Gerçek kurulumu ayrı test ortamında doğrulamadan yeni sürüm yayımlamayın.
+
+## İşlem kuyruğu modülü
+
+Arka plan iş sıralaması, duraklatma/iptal, kuyruk penceresi ve ana Tk iş parçacığına sonuç aktarımı `queue_controller.py` modülüne ayrılmıştır. `app.py` bu modülü `QueueController` üzerinden kullanır; işlevlerin mevcut arayüz davranışı korunmuştur. Yerel testler `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` içindedir. Bu adımda Spotify üzerinde canlı işlem yapılmaz ve yeni yayın oluşturulmaz.
