@@ -97,6 +97,18 @@ class Updates(unittest.TestCase):
                 with self.assertRaises(u.UpdateError):
                     self.signed(manifest=self.record(name=invalid))
 
+    def test_windows_reserved_names_rejected(self):
+        for name in ('CON.exe','nul.exe','COM1.exe','LPT9.exe','Bad .exe','Bad..exe'):
+            with self.subTest(name=name), self.assertRaises(u.UpdateError):
+                self.signed(manifest=self.record(name=name))
+
+    def test_invalid_signature_precedes_filename_validation(self):
+        manifest=self.record(name='../bad.exe')
+        item=u.candidate(self.config,self.release)
+        with patch.object(u,'_read_small',side_effect=[manifest.decode('ascii'),sign.sign(bytes(reversed(range(32))),manifest).hex()]):
+            with self.assertRaisesRegex(u.UpdateError,'imzası doğrulanamadı'):
+                u.signed_item(self.config,item)
+
     def test_multiple_matching_installer_assets_rejected(self):
         self.release['assets'].append(copy.deepcopy(self.release['assets'][0]))
         with self.assertRaises(u.UpdateError):self.signed()
