@@ -56,6 +56,22 @@ class DesktopTests(unittest.TestCase):
         a.playlist_scope.set('Tüm listeler');a.playlist_sort.set('Parça sayısı');a.render_playlists()
         self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
 
+    def test_multi_playlist_selection_survives_sort_and_filtered_views(self):
+        a=self.app
+        a.set_playlists([{'id':'c','name':'Charlie'},
+                         {'id':'a','name':'Alpha'},
+                         {'id':'b','name':'Bravo'}])
+        a.playlist_tree.selection_set(('0','2'))
+        a.playlist_sort.set('Ad (A-Z)')
+        a.render_playlists()
+        selected={a.playlist_view[int(i)]['id'] for i in a.playlist_tree.selection()}
+        self.assertEqual(selected,{'c','b'})
+        a.playlist_filter.set('Bravo')
+        self.assertEqual([p['id'] for p in a.playlist_view],['b'])
+        self.assertEqual(a.playlist_tree.selection(),('0',))
+        a.playlist_filter.set('')
+        self.assertEqual({a.playlist_view[int(i)]['id'] for i in a.playlist_tree.selection()},{'b'})
+
     def test_search_trims_outer_whitespace_but_preserves_filter(self):
         a=self.app
         a.set_playlists([{'id':'sample','name':'Evening Mix'}])
