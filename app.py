@@ -714,9 +714,10 @@ class App(QueueController, PlaylistViewController):
 
     def build_history(self):
         f=self.tabs['Geçmiş ve Yedek'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Yenile',self.refresh_local),('İşlem ayrıntısı',self.show_operation_details),('İşlemin yedeğini seç',self.select_operation_backup),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
+        self.buttons(bar,[('Yenile',self.refresh_local),('İşlem ayrıntısı',self.show_operation_details),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
         ttk.Label(f,text='Tamamlanan ekleme, çıkarma ve sıra değişiklikleri; playlist sonradan değişmediyse geri alınabilir.').pack(anchor='w')
         self.history_tree=self.tree(f,[('action','İşlem',210),('status','Durum',290),('added','Eklenen',90),('removed','Çıkarılan',90),('date','Tarih (UTC)',200)])
+        ttk.Button(f,text='Seçili işlemin kurtarma yedeğini listede bul',command=lambda:self.safe(self.select_operation_backup)).pack(anchor='w',padx=4,pady=(4,6))
         ttk.Label(f,text='Playlist yedekleri — yerel ses dosyası içermez. Erişilemeyen veya yerel kayıtlar geri yüklenemez.').pack(anchor='w')
         self.backup_tree=self.tree(f,[('name','Playlist',340),('count','Kayıt',100),('date','Tarih (UTC)',200)])
 
