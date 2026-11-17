@@ -5,9 +5,28 @@ import unittest
 from types import SimpleNamespace
 
 from app import App
+from queue_controller import QueueController
 
 
 class QueueShutdownTests(unittest.TestCase):
+    def test_app_inherits_extracted_queue_controller(self):
+        self.assertTrue(issubclass(App, QueueController))
+        for method in ('post','drain','submit','worker','show_queue','pause','cancel'):
+            with self.subTest(method=method):
+                self.assertIs(getattr(App, method), getattr(QueueController, method))
+
+    def test_cancel_removes_pending_jobs_and_balances_queue(self):
+        jobs = queue.Queue()
+        jobs.put(('first', lambda: None, lambda _: None, 'offline'))
+        jobs.put(('second', lambda: None, lambda _: None, 'offline'))
+        control = SimpleNamespace(cancelled=threading.Event(), paused=threading.Event())
+        status = SimpleNamespace(set=lambda _: None)
+        fake = SimpleNamespace(api=SimpleNamespace(control=control), jobs=jobs, status=status)
+        App.cancel(fake)
+        self.assertTrue(control.cancelled.is_set())
+        self.assertTrue(jobs.empty())
+        self.assertEqual(jobs.unfinished_tasks, 0)
+
     def test_submit_refuses_new_job_while_closing(self):
         for closing, closed in ((True, False), (False, True)):
             with self.subTest(closing=closing, closed=closed):
