@@ -211,6 +211,27 @@ class QueueShutdownTests(unittest.TestCase):
                     App.submit(fake, 'new task', lambda: None, connected=False)
                 self.assertTrue(fake.jobs.empty())
 
+    def test_worker_completion_rejects_account_switch_before_ui_callback(self):
+        jobs=queue.Queue()
+        jobs.put(('Load metadata',lambda:'old account data',
+                  lambda value:received.append(value),'offline'))
+        jobs.put(None)
+        received=[]
+        statuses=[]
+        callbacks=[]
+        store=SimpleNamespace(account='offline')
+        fake=SimpleNamespace(jobs=jobs,closed=False,active=False,active_title='',
+                             api=SimpleNamespace(control=None),store=store,
+                             status=SimpleNamespace(set=statuses.append),
+                             post=callbacks.append,refresh_local=lambda:None)
+        App.worker(fake)
+        store.account='different-account'
+        with self.assertRaisesRegex(ValueError,'Hesap değişti'):
+            callbacks[1]()
+        self.assertEqual(received,[])
+        self.assertFalse(any(message.startswith('Tamamlandı:') for message in statuses))
+        self.assertEqual(jobs.unfinished_tasks,0)
+
     def test_worker_does_not_report_success_when_ui_callback_fails(self):
         jobs=queue.Queue()
         jobs.put(('Render result',lambda:'result',
