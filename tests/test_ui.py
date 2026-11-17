@@ -109,6 +109,19 @@ class DesktopTests(unittest.TestCase):
         a.playlist_scope.set('Tüm listeler');a.playlist_sort.set('Parça sayısı');a.render_playlists()
         self.assertEqual([p['id'] for p in a.playlist_view],['a','b'])
 
+    def test_playlist_keyboard_focus_follows_id_after_sort(self):
+        a=self.app
+        a.set_playlists([{'id':'z','name':'Zulu'},{'id':'a','name':'Alpha'},
+                         {'id':'m','name':'Mike'}])
+        a.playlist_tree.focus('0')
+        a.playlist_tree.selection_set('0')
+        a.playlist_sort.set('Ad (A-Z)')
+        a.render_playlists()
+        self.assertEqual(a.playlist_view[int(a.playlist_tree.focus())]['id'],'z')
+        a.playlist_filter.set('Alpha')
+        self.assertNotIn('z',[p['id'] for p in a.playlist_view])
+        self.assertNotEqual(a.playlist_tree.focus(),'2')
+
     def test_multi_playlist_selection_survives_sort_and_filtered_views(self):
         a=self.app
         a.set_playlists([{'id':'c','name':'Charlie'},
