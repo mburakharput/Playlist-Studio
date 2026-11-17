@@ -44,6 +44,42 @@ class DesktopTests(unittest.TestCase):
         a=self.app;a.store.put('label','spotify:track:extra',{'category':'Slow'})
         a.refresh_local();self.assertEqual(a.stat_vars['label'].get(),'1')
 
+    def test_catalog_refresh_preserves_targets_and_sources_by_playlist_id(self):
+        a=self.app
+        a.set_playlists([{'id':'alpha','name':'Alpha'},
+                         {'id':'bravo','name':'Bravo'},
+                         {'id':'charlie','name':'Charlie'}])
+        a.import_target.current(1)
+        a.transfer_target.current(2)
+        a.playlist_action_target.current(0)
+        a.compare_sources.selection_set(0)
+        a.compare_sources.selection_set(2)
+        a.rule_sources.selection_set(1)
+        a.set_playlists([{'id':'charlie','name':'Renamed Charlie'},
+                         {'id':'alpha','name':'Renamed Alpha'},
+                         {'id':'bravo','name':'Renamed Bravo'}])
+        self.assertEqual(a.playlists[a.import_target.current()]['id'],'bravo')
+        self.assertEqual(a.playlists[a.transfer_target.current()]['id'],'charlie')
+        self.assertEqual(a.playlists[a.playlist_action_target.current()]['id'],'alpha')
+        self.assertEqual({a.playlists[i]['id'] for i in a.compare_sources.curselection()},
+                         {'alpha','charlie'})
+        self.assertEqual({a.playlists[i]['id'] for i in a.rule_sources.curselection()},
+                         {'bravo'})
+
+    def test_catalog_refresh_discards_targets_missing_from_spotify(self):
+        a=self.app
+        a.set_playlists([{'id':'gone','name':'Gone'},{'id':'kept','name':'Kept'}])
+        for box in (a.import_target,a.transfer_target,a.playlist_action_target):
+            box.current(0)
+        a.compare_sources.selection_set(0)
+        a.rule_sources.selection_set(0)
+        a.set_playlists([{'id':'kept','name':'Kept'}])
+        for box in (a.import_target,a.transfer_target,a.playlist_action_target):
+            self.assertEqual(box.current(),-1)
+            self.assertEqual(box.get(),'')
+        self.assertFalse(a.compare_sources.curselection())
+        self.assertFalse(a.rule_sources.curselection())
+
     def test_playlist_favorites_filter_and_sort(self):
         a=self.app;a.api.user_id='me';a.set_playlists([{'id':'b','name':'Zebra','owner':{'id':'someone'}},{'id':'a','name':'Alpha','owner':{'id':'me'},'tracks':{'total':42}}])
         a.store.put('playlist-meta','a',{'favorite':True,'last_opened':20})
