@@ -19,10 +19,10 @@ class PlaylistViewController:
     def render_playlists(self):
         if not hasattr(self,'playlist_tree'):return
         q=self.playlist_filter.get().strip().casefold()
-        selected_id=None
-        if self.playlist_tree.selection() and self.playlist_view:
-            try:selected_id=self.playlist_view[int(self.playlist_tree.selection()[0])]['id']
-            except (IndexError,ValueError):pass
+        selected_ids=set()
+        for iid in self.playlist_tree.selection():
+            try:selected_ids.add(self.playlist_view[int(iid)]['id'])
+            except (IndexError,ValueError,KeyError,TypeError):pass
         self.playlist_view=[];rows=[]
         sortable=[]
         for p in self.playlists:
@@ -45,9 +45,8 @@ class PlaylistViewController:
         elif order=='Sabitleme':sortable.sort(key=lambda item:(not item[1].get('favorite'),item[0].get('name','').casefold()))
         for p,meta,values in sortable:self.playlist_view.append(p);rows.append(values)
         self.fill(self.playlist_tree,rows)
-        if selected_id:
-            for index,p in enumerate(self.playlist_view):
-                if p['id']==selected_id:self.playlist_tree.selection_set(str(index));break
+        for index,p in enumerate(self.playlist_view):
+            if p['id'] in selected_ids:self.playlist_tree.selection_add(str(index))
         self.playlist_summary.set('%s playlist gösteriliyor · %s toplam'%(len(rows),len(self.playlists)))
 
     @staticmethod
