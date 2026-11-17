@@ -110,6 +110,17 @@ class QueueShutdownTests(unittest.TestCase):
         fake.active=False
         self.assertEqual(App.queue_snapshot(fake)['state'],'Hazır')
 
+    def test_queue_snapshot_reports_waiting_when_no_active_job(self):
+        jobs=queue.Queue()
+        jobs.put(('queued',lambda:None,lambda _:None,'offline'))
+        control=SimpleNamespace(paused=threading.Event(),cancelled=threading.Event())
+        fake=SimpleNamespace(jobs=jobs,active=False,active_title='',
+                             api=SimpleNamespace(control=control))
+        snapshot=App.queue_snapshot(fake)
+        self.assertEqual(snapshot['state'],'Bekliyor')
+        self.assertEqual(snapshot['pending'],['queued'])
+        self.assertEqual(jobs.unfinished_tasks,1)
+
     def test_snapshot_omits_shutdown_sentinel(self):
         jobs=queue.Queue()
         jobs.put(None)
