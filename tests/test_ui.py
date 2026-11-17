@@ -72,6 +72,19 @@ class DesktopTests(unittest.TestCase):
         a.playlist_filter.set('')
         self.assertEqual({a.playlist_view[int(i)]['id'] for i in a.playlist_tree.selection()},{'b'})
 
+    def test_playlist_summary_counts_visible_selection_after_sort(self):
+        a=self.app
+        a.set_playlists([{'id':'c','name':'Charlie'},{'id':'a','name':'Alpha'},
+                         {'id':'b','name':'Bravo'}])
+        a.playlist_tree.selection_set(('0','2'))
+        a.playlist_sort.set('Ad (A-Z)')
+        a.render_playlists()
+        self.assertIn('3 playlist gösteriliyor',a.playlist_summary.get())
+        self.assertIn('2 seçili',a.playlist_summary.get())
+        a.playlist_filter.set('Bravo')
+        self.assertIn('1 playlist gösteriliyor',a.playlist_summary.get())
+        self.assertIn('1 seçili',a.playlist_summary.get())
+
     def test_reset_playlist_filters_restores_default_view(self):
         a=self.app
         a.api.user_id='me'
