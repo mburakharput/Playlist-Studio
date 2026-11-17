@@ -35,7 +35,7 @@ class PlaylistViewController:
             if self.favorites_only.get() and not meta.get('favorite'):continue
             category=meta.get('category','Belirsiz');owner=p.get('owner') or {};owner_id=owner.get('id','')
             scope=self.playlist_scope.get()
-            if scope=='Sahip olduklarım' and owner_id and owner_id!=self.api.user_id:continue
+            if scope=='Sahip olduklarım' and (not owner_id or owner_id!=self.api.user_id):continue
             if scope=='Ortak çalışılan' and not p.get('collaborative') and (not owner_id or owner_id==self.api.user_id):continue
             category_filter=self.playlist_category_filter.get()
             if category_filter!='Tüm kategoriler' and category!=category_filter:continue
