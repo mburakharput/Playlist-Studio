@@ -178,13 +178,23 @@ class Library:
     def transfer(self, source, target, tracks, move=False):
         if source==target: raise ValueError('Kaynak ve hedef aynı olamaz.')
         tracks=unique(tracks)
+        if not tracks:
+            raise ValueError('Kopyalanacak veya taşınacak geçerli Spotify parçası bulunamadı.')
         # Preserve the source before the first mutation; never remove on copy failure.
         backup=self.snapshot(source) if move else None
+        selected=[t['uri'] for t in tracks]
+        if move:
+            source_uris={track_from_entry(entry).get('uri') for entry in backup['entries']}
+            if any(uri not in source_uris for uri in selected):
+                raise ValueError('Seçilen parçalar kaynak playlist ile eşleşmiyor. Listeyi yeniden açın.')
         result=self.add(target,tracks)
         if not move:return result
         job=self.journal('Taşı',source=source,target=target,backup=backup['id'],copy_operation=result['id'])
         try:
-            selected=[t['uri'] for t in tracks]
+            # Target copy is complete, but another client may have edited the
+            # source meanwhile. Never delete from a changed source playlist.
+            if self.api.entries(source) != backup['entries']:
+                raise ValueError('Kaynak playlist kopyalama sırasında değişti. Hedef kopya korundu; kaynak silinmedi.')
             for i in range(0,len(selected),100):
                 batch=selected[i:i+100]
                 self.api.request('/playlists/'+source+'/items','DELETE',{'items':[{'uri':u} for u in batch]})
