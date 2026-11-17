@@ -91,6 +91,32 @@ class DesktopTests(unittest.TestCase):
             with self.subTest(method=method):
                 self.assertIs(getattr(App,method),getattr(PlaylistViewController,method))
 
+    def test_remove_preview_decline_never_submits_job(self):
+        a=self.app
+        a.loaded_pid='synthetic'
+        a.loaded_tracks=[dict(track(1),_playlist_position=0)]
+        a.loaded_entry_count=1
+        a.render_tracks();a.track_tree.selection_set('0')
+        with patch('app.messagebox.askyesno',return_value=False) as confirm, \
+             patch.object(a,'submit') as submit:
+            a.remove_selected_tracks()
+        confirm.assert_called_once()
+        self.assertIn('1 parça çıkarılacak',confirm.call_args.args[1])
+        submit.assert_not_called()
+
+    def test_reorder_preview_decline_never_submits_job(self):
+        a=self.app
+        a.loaded_pid='synthetic'
+        a.loaded_tracks=[dict(track(1),_playlist_position=0),dict(track(2),_playlist_position=1)]
+        a.loaded_entry_count=2
+        a.render_tracks();a.track_tree.selection_set('0')
+        with patch('app.messagebox.askyesno',return_value=False) as confirm, \
+             patch.object(a,'submit') as submit:
+            a.move_selected_tracks(1)
+        confirm.assert_called_once()
+        self.assertIn('bir sıra aşağı',confirm.call_args.args[1])
+        submit.assert_not_called()
+
     def test_connected_button_and_logout_state(self):
         a=self.app
         self.assertEqual(a.connect_button.cget('text'),'Spotify’a bağlan')
