@@ -154,3 +154,7 @@ Alt çubuktaki **İşlem Merkezi** düğmesi çalışan işin adını, bekleyen 
 ## Playlist görünüm modülü
 
 `playlist_view_controller.py` playlist filtreleme/sıralama, yerel sabitleme ve parça listesinin görünüm/seçim yönetimini `app.py` dışına taşır. Sıra bilgisi olmayan parçalar artık aynı boş sıra anahtarından dolayı birlikte seçilmez; seçim satır nesnesine göre korunur. Arama kutularında **Esc** ile filtre temizlenebilir, seçim özeti görünen ve toplam parça sayısını ayrı gösterir. Spotify veri değiştirme işlemleri mevcut güvenlik kontrollerinde kalır. Yerel regresyon testleri `tests/test_ui.py` içindedir.
+
+## Playlist değişiklik önizlemesi
+
+Parça **çıkarma** ve **sıralama** işlemleri, değişiklik yapılmadan önce seçilen parçaları ve playlist konumlarını gösteren salt okunur bir onay penceresi açar. Sıralama önizlemesi yönü ve yer değiştirilecek komşu parçayı da açıklar. Kullanıcı onayı olmadan işlem kuyruğuna Spotify yazma isteği eklenmez. Aynı URI'ye sahip tekrarlar ayrı konumlarıyla belirtilir. Sıra bilgisi eksik, yinelenmiş veya sınır dışında seçimler reddedilir. İşlem başladığında mevcut `Library` katmanı yeniden canlı liste/yedek güvenlik kontrollerini uygular. Önizleme Spotify'daki olası eş zamanlı değişiklikleri tek başına kilitlemez. Regresyon testleri `tests/test_edit_preview.py` ve `tests/test_ui.py` içindedir.
