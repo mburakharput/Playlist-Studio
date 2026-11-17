@@ -97,6 +97,19 @@ class DesktopTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'güncel değil'):
             a.selected_playlist()
 
+    def test_owned_playlist_filter_excludes_missing_owner_identity(self):
+        a=self.app
+        a.api.user_id='me'
+        a.set_playlists([{'id':'own','name':'Mine','owner':{'id':'me'}},
+                         {'id':'other','name':'Theirs','owner':{'id':'other'}},
+                         {'id':'unknown','name':'Unknown owner'}])
+        a.playlist_scope.set('Sahip olduklarım')
+        a.render_playlists()
+        self.assertEqual([p['id'] for p in a.playlist_view],['own'])
+        a.playlist_scope.set('Tüm listeler')
+        a.render_playlists()
+        self.assertEqual(len(a.playlist_view),3)
+
     def test_playlist_favorites_filter_and_sort(self):
         a=self.app;a.api.user_id='me';a.set_playlists([{'id':'b','name':'Zebra','owner':{'id':'someone'}},{'id':'a','name':'Alpha','owner':{'id':'me'},'tracks':{'total':42}}])
         a.store.put('playlist-meta','a',{'favorite':True,'last_opened':20})
