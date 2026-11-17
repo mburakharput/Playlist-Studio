@@ -166,10 +166,20 @@ class Library:
         pending=[t['uri'] for t in tracks if t['uri'] not in existing]
         job=self.journal('Ekle',target=pid,backup=backup['id'],skipped=len(tracks)-len(pending))
         try:
+            expected_snapshot=backup['playlist'].get('snapshot_id')
             for i in range(0,len(pending),100):
+                # A previous batch may have succeeded before another Spotify
+                # client changed the playlist. Never continue from a stale state.
+                if i and expected_snapshot:
+                    live_snapshot=self.api.playlist(pid).get('snapshot_id')
+                    if not live_snapshot or live_snapshot!=expected_snapshot:
+                        raise RuntimeError('Playlist toplu ekleme sırasında değişti. Tamamlanan parçalar kaydedildi; canlı listeyi kontrol edin.')
                 batch=pending[i:i+100]
                 result=self.api.request('/playlists/'+pid+'/items','POST',{'uris':batch})
-                job['added'].extend(batch);job['snapshot_after']=result.get('snapshot_id');self.store.put('operation',job['id'],job)
+                job['added'].extend(batch)
+                expected_snapshot=result.get('snapshot_id')
+                job['snapshot_after']=expected_snapshot
+                self.store.put('operation',job['id'],job)
             job['status']='Tamamlandı';return job
         except Exception:
             job['status']='Durdu; canlı listeyi kontrol edin';raise
