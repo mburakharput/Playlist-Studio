@@ -31,7 +31,10 @@ def safe_installer_name(name):
     """Accept one plain Windows EXE basename; never a path, URL or traversal."""
     if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._ -]{0,199}\.exe',name,re.I):
         raise UpdateError('İmzalı kurulum dosyasının adı güvenli değil.')
-    if name in ('.','..') or '..' in name or name.endswith((' ','.')) or any(ch in name for ch in ('/', '\\', ':', '?', '#', '%')):
+    stem=name[:-4]
+    reserved={'CON','PRN','AUX','NUL',*(f'COM{i}' for i in range(1,10)),*(f'LPT{i}' for i in range(1,10))}
+    if ('..' in name or stem.endswith((' ','.')) or stem.upper().split('.')[0] in reserved
+            or any(ch in name for ch in ('/', '\\', ':', '?', '#', '%'))):
         raise UpdateError('İmzalı kurulum dosyasının adı güvenli değil.')
     return name
 
@@ -45,7 +48,8 @@ def candidate(config,release):
     prefix=f"https://github.com/{config['repository']}/releases/download/{full_tag}/"
     links={}
     assets=release.get('assets',[])
-    if not isinstance(assets,list): raise UpdateError('Geçersiz yayın varlıkları.')
+    if not isinstance(assets,list) or any(not isinstance(asset,dict) for asset in assets):
+        raise UpdateError('Geçersiz yayın varlıkları.')
     for kind,suffix in (('manifest','-manifest.json'),('signature','-manifest.json.sig')):
         wanted=f"{config['asset_prefix']}-{tag.removeprefix('v')}{suffix}"
         found=[asset for asset in assets if asset.get('name')==wanted and asset.get('state')=='uploaded']
