@@ -36,3 +36,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-local-windows
 ```
 
 Betik geçici LOCALAPPDATA kullanır; kurulu uygulama üzerinde paketleme/kurulum/güncelleme yapmaz ve gerçek Spotify playlist'lerini değiştirmez. İlk aşamada Python 3 ve testlerin ihtiyaç duyduğu bağımlılıklar önceden sağlanmalıdır. Gerçek Windows kurulumu ve yükseltme testleri yalnızca ayrı bir test ortamında, ayrıca onayla yapılacaktır. İmza özel anahtarı ve kişisel oturum verileri GitHub'a yüklenmeyecektir.
+
+## İmzalı manifestten kurulum EXE adını seçme
+
+Güncelleyici artık EXE adını sürümden türetmez. Ed25519 imzası doğrulanmış manifestin `name` alanı tek ve güvenli bir Windows `.exe` dosya adı olmak zorundadır. İmzalı ad, GitHub yayın varlığı, sürüm, uygulama kimliği, yayın etiketi, boyut ve SHA-256 birbirine uymalıdır. Yinelenen eşleşme, yol/URL, geçersiz imza veya farklı indirme adresi kurulumdan önce reddedilir.
+
+Çevrimdışı imzalama aracına aktarılacak installer yolu, incelenmiş Setup dosyasının gerçek adıdır. İmza anahtarı asla repoya, loglara veya testlere kopyalanmaz. Sürüm yalnız `release-config.json` dosyasından okunur. Güncel testler `update_tests/test_updates.py` içinde bulunur; Windows üzerinde komut: `powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\test-local-windows.ps1 -IncludeApplicationTests`.
