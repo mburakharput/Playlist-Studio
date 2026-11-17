@@ -176,3 +176,7 @@ Playlist yedeği yeni bir Spotify listesine geri yüklenirken 100 parçalık gru
 Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en fazla 100 benzersiz parçadan** oluşan sonuçlarda tek bir Spotify PUT isteğiyle yapılır. 100'den fazla benzersiz kayıt varsa işlem yazmadan reddedilir; önizleme ekranındaki **Aynı URI tekrarları olmadan yeni liste oluştur** yolu tercih edilir. Böylece birden fazla toplu yazmanın orijinal playlist'i yarım bırakması önlenir. Spotify isteğinin sonucu belirsiz kalırsa işlem günlüğü ve önceki yedek korunur; otomatik yeniden deneme yapılmaz.
 
 **Geçmiş ve Yedek → İşlem ayrıntısı**, yalnızca seçilen yerel işlem kaydını okur: durum, eklenen/çıkarılan/yazılan sayıları ve işlem öncesi yedeğin bulunup bulunmadığı gösterilir. Bu pencere geri yükleme veya Spotify değişikliği başlatmaz. `tests/test_library.py` ve `tests/test_ui.py` regresyon kapsamındadır.
+
+## İşlem geçmişinden kurtarma yedeğini bulma
+
+**Geçmiş ve Yedek → İşlemin yedeğini seç** düğmesi, seçilen işlem kaydının bağlı yedeğini listede işaretler. Önce yedeğin aynı hesap kapsamındaki yerel depoda gerçekten bulunduğu ve beklenen playlist/giriş alanlarını içerdiği denetlenir. Kayıt eksikse veya liste güncel değilse kullanıcı bilgilendirilir. Yedeği seçmek **Spotify üzerinde geri yükleme başlatmaz**; yeni playlist oluşturmak için kullanıcı ayrıca **Yedekten yeni liste oluştur** işlemini onaylamalıdır. Bu davranış `tests/test_ui.py` ile doğrulanır.
