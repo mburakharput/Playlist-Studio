@@ -212,6 +212,7 @@ class App(QueueController, PlaylistViewController):
         self.playlist_category_filter=tk.StringVar(value='Tüm kategoriler')
         category=ttk.Combobox(filters,textvariable=self.playlist_category_filter,state='readonly',width=18,values=['Tüm kategoriler']+list(CATEGORIES));category.pack(side='left',padx=4)
         category.bind('<<ComboboxSelected>>',lambda e:self.render_playlists())
+        ttk.Button(filters,text='Filtreleri sıfırla',command=lambda:self.safe(self.reset_playlist_filters)).pack(side='left',padx=6)
         self.playlist_summary=tk.StringVar(value='Playlist seçin veya Spotify’a bağlanın.')
         ttk.Label(f,textvariable=self.playlist_summary,style='Muted.TLabel').pack(anchor='w',padx=4)
         self.playlist_tree=self.tree(f,[('name','Playlist',245),('count','Parça',65),('owner','Sahip',130),('category','Beklenen kategori',120),('folder','Klasör',120),('note','Not',220)])
