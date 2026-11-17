@@ -44,8 +44,8 @@ class QueueController:
             except Cancelled:
                 self.post(lambda:self.status.set('İptal edildi. Tamamlanan adımlar kaydedildi.'))
             except Exception as exc:
-                self.post(lambda error=str(exc):messagebox.showerror('İşlem durdu',error))
-                self.post(lambda error=str(exc):self.status.set('Hata · '+error))
+                self.post(lambda error=str(exc),title=title:messagebox.showerror('İşlem durdu: '+title,error))
+                self.post(lambda error=str(exc),title=title:self.status.set('Hata · '+title+' · '+error))
             finally:
                 self.active=False;self.active_title='';self.jobs.task_done();self.post(self.refresh_local)
 
@@ -115,11 +115,13 @@ class QueueController:
             lines=self.queue_lines(snapshot)
             previous=tuple(listing.get(0,'end'))
             if previous!=tuple(lines):
-                selected=[previous[i] for i in listing.curselection() if i<len(previous)]
+                selected=[(i,previous[i]) for i in listing.curselection() if i<len(previous)]
                 listing.delete(0,'end')
                 for line in lines:listing.insert('end',line)
-                for index,line in enumerate(lines):
-                    if line in selected:listing.selection_set(index)
+                # Preserve the exact row, not every row with the same title.
+                for index,line in selected:
+                    if index<len(lines) and lines[index]==line:
+                        listing.selection_set(index)
             pause_button.configure(state='normal' if snapshot['active'] and not snapshot['cancelling'] else 'disabled',
                                    text='Devam et' if snapshot['paused'] else 'Duraklat')
             cancel_button.configure(state='normal' if snapshot['active'] or count else 'disabled')
