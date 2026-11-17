@@ -180,3 +180,7 @@ Orijinal playlist üzerinde aynı URI tekrarlarını temizlemek yalnız **en faz
 ## İşlem geçmişinden kurtarma yedeğini bulma
 
 **Geçmiş ve Yedek → İşlemin yedeğini seç** düğmesi, seçilen işlem kaydının bağlı yedeğini listede işaretler. Önce yedeğin aynı hesap kapsamındaki yerel depoda gerçekten bulunduğu ve beklenen playlist/giriş alanlarını içerdiği denetlenir. Kayıt eksikse veya liste güncel değilse kullanıcı bilgilendirilir. Yedeği seçmek **Spotify üzerinde geri yükleme başlatmaz**; yeni playlist oluşturmak için kullanıcı ayrıca **Yedekten yeni liste oluştur** işlemini onaylamalıdır. Bu davranış `tests/test_ui.py` ile doğrulanır.
+
+## Geçmiş ve Yedek — toplu arayüz sağlamlaştırması
+
+**Yenile** sonrası seçili işlem ve seçili yedek, kayıt kimliğine göre korunur; ilgili kayıt artık bulunmuyorsa seçim temizlenir. Eksik playlist bilgisi içeren yerel yedek kayıtları geçmiş görünümünü çökertmez, **Yedek bilgisi eksik** olarak listelenir. Böyle bir yedekten **Yedekten yeni liste oluştur** başlatılmaz. İşlem ayrıntıları eksik/geçersiz kurtarma kaydını kullanılabilir olarak tanıtmaz. Bu işlemler salt okunur arayüz kontrolüdür; Spotify veya kurulu uygulama verisi değiştirilmez. Regresyon testleri `tests/test_ui.py` içindedir.
