@@ -224,6 +224,24 @@ class DesktopTests(unittest.TestCase):
             self.root.update();time.sleep(.01)
         self.assertTrue(a.closed)
 
+    def test_operation_details_are_read_only_and_show_recovery(self):
+        a=self.app
+        a.store.put('backup','recovery',{'entries':[{'item':track(1)}]})
+        a.store.put('operation','partial',{'action':'Aynı URI tekrarlarını temizle',
+            'status':'Temizlik sonucu belirsiz','written':100,'removed_count':3,'backup':'recovery',
+            'added':[],'removed':[]})
+        a.refresh_local()
+        index=a.history_ids.index('partial')
+        a.history_tree.selection_set(str(index))
+        with patch('app.messagebox.showinfo') as show,patch.object(a,'submit') as submit:
+            a.show_operation_details()
+        show.assert_called_once()
+        detail=show.call_args.args[1]
+        self.assertIn('Yazılan: 100',detail)
+        self.assertIn('yedek: Kayıtlı (1 kayıt)',detail)
+        self.assertIn('otomatik tekrar edilmez',detail)
+        submit.assert_not_called()
+
     def test_local_backup_button_requires_explicit_confirmation(self):
         a=self.app
         target=Path(self.tmp.name)/'manual-backup.sqlite3'
