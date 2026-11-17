@@ -208,3 +208,7 @@ Playlist listesinde birden fazla kayıt seçildiyse sıralama ve filtre değişi
 ## Duraklatma/iptal durumu ve seçili playlist özeti
 
 İptal sinyali verilmiş etkin iş yeniden duraklatılamaz. **Duraklat / Devam et** durum satırında etkin işin adını, **İptal et** ise gerçekten çalışan iş olup olmadığını belirtir; iptal edilen işlerin tamamlanmış adımları korunur. İşlem Merkezi ve worker hata/iptal bildirimi iş adını içerir. Playlist listesinin özet satırı, filtrelenmiş toplamın yanında o anda **görünür olarak seçili kayıt sayısını** gösterir; filtre dışındaki seçimler korunmuş gibi gösterilmez. `tests/test_queue_shutdown_safety.py` ve `tests/test_ui.py` bu davranışları sınar.
+
+## Playlist kataloğu yenileme ve hedef seçim güvenliği
+
+Spotify playlist kataloğu yenilendiğinde **İçe Aktar**, **Taşı/Aktar** ve diğer playlist hedef açılır kutuları seçimi satır sırasına göre değil playlist kimliğine göre korur. Karşılaştırma ve kural kaynaklarındaki çoklu seçimler de yeni sıra ve güncellenmiş adlarla eşleştirilir. Spotify'da artık mevcut olmayan hedefler ve kaynaklar seçili bırakılmaz. Geçersiz/eski bir playlist satırı seçimi işlem başlatmadan anlaşılır hata verir. İşlem Merkezi'nde çalışan iş olmadan bekleyen iş varsa liste başlığında **Sıradaki işler** gösterilir. Bu kontroller canlı Spotify yazma işlemi başlatmadan `tests/test_ui.py` ve `tests/test_queue_shutdown_safety.py` kapsamında test edilir.
