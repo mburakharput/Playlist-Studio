@@ -125,6 +125,43 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.lib.add('target',tracks)
         job=self.store.list('operation')[0][1];self.assertEqual(len(job['added']),100)
 
+    def test_add_stops_after_first_batch_if_playlist_changed(self):
+        original_request=self.api.request
+        def external_edit_after_first_batch(path,method='GET',data=None):
+            result=original_request(path,method,data)
+            if path=='/playlists/target/items' and method=='POST':
+                self.api.snapshot_id='external-change'
+            return result
+        self.api.request=external_edit_after_first_batch
+        with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
+            self.lib.add('target',[track(i) for i in range(110)])
+        writes=[(path,method,data) for path,method,data in self.api.writes if method=='POST']
+        self.assertEqual(len(writes),1)
+        job=self.store.list('operation')[0][1]
+        self.assertEqual(len(job['added']),100)
+        self.assertIn('canlı listeyi kontrol edin',job['status'])
+        self.assertEqual(len(self.store.list('backup')),1)
+
+    def test_add_multiple_batches_continue_with_matching_snapshots(self):
+        job=self.lib.add('target',[track(i) for i in range(110)])
+        self.assertEqual(len(job['added']),110)
+        self.assertEqual(job['status'],'Tamamlandı')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),2)
+
+    def test_add_refuses_missing_snapshot_after_batch(self):
+        original_playlist=self.api.playlist
+        seen=[0]
+        def missing_snapshot_after_first_batch(pid):
+            result=original_playlist(pid)
+            if self.api.writes and pid=='target':
+                seen[0]+=1
+                return dict(result,snapshot_id=None)
+            return result
+        self.api.playlist=missing_snapshot_after_first_batch
+        with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
+            self.lib.add('target',[track(i) for i in range(110)])
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+
     def test_source_equals_target_rejected(self):
         with self.assertRaises(ValueError):self.lib.transfer('source','source',[track(1)],True)
 
