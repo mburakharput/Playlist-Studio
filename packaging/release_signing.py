@@ -3,7 +3,7 @@
   python packaging/release_signing.py keygen --key-file C:\\path\\outside\\repo\\release.key
   python packaging/release_signing.py sign --key-file ... --installer PlaylistStudio-Setup.exe --app PlaylistStudio --tag-prefix PlaylistStudio-v
 """
-import argparse,getpass,hashlib,json,os,subprocess,sys
+import argparse,getpass,hashlib,json,os,re,subprocess,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/''))
@@ -37,12 +37,12 @@ def manifest_for(installer,app,tag_prefix,version=None):
     name=installer.name
     if version is None:
         raise SystemExit('Explicit reviewed version is required.')
-    if not isinstance(version,str) or not __import__('re').fullmatch(r'\d+(?:\.\d+){1,3}',version):
+    if not isinstance(version,str) or not re.fullmatch(r'\d+(?:\.\d+){1,3}',version):
         raise SystemExit('Invalid reviewed release version.')
     # Import only the local helper; no network or updater action is performed.
-    from release_updater import safe_installer_name
+    from release_updater import safe_installer_name, UpdateError
     try: safe_installer_name(name)
-    except ValueError as exc: raise SystemExit('Unsafe installer filename.') from exc
+    except UpdateError as exc: raise SystemExit('Unsafe installer filename.') from exc
     if not installer.is_file(): raise SystemExit('Installer file does not exist.')
     digest=hashlib.sha256()
     size=0
