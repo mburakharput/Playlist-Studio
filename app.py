@@ -100,8 +100,8 @@ class App(QueueController, PlaylistViewController):
         from update_ui import install_tk
         from update_config import CONFIG
         import release_updater
-        self.update_button=install_tk(root,CONFIG,release_updater,close_for_update=self.close_for_update,auto_check=getattr(sys,'frozen',False))
-        self.update_button.pack(in_=self.update_actions_frame,side='left',pady=(2,0))
+        self.update_button=install_tk(root,CONFIG,release_updater,close_for_update=self.close_for_update,auto_check=getattr(sys,'frozen',False),button_parent=self.update_actions_frame)
+        self.update_button.pack(side='left',pady=(2,0))
         self.worker_thread=threading.Thread(target=self.worker,daemon=True);self.worker_thread.start();self.drain_after=root.after(80,self.drain)
 
     def close_inline_panel(self):
