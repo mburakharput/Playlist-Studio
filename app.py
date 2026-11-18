@@ -10,7 +10,8 @@ import uuid
 import webbrowser
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox, simpledialog
+from tkinter import ttk, filedialog
+from embedded_dialogs import messagebox, simpledialog, bind_app
 
 from storage import Store, TokenVault
 from spotify import Spotify, Control, Cancelled, DEFAULT_CLIENT
@@ -30,6 +31,7 @@ ASSETS=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))/'assets'
 class App(QueueController, PlaylistViewController):
     def __init__(self, root, data_dir=None):
         self.root=root
+        bind_app(self)
         self.data_dir=Path(data_dir or Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'SpotifyPlaylistManager')
         self.data_dir.mkdir(parents=True,exist_ok=True)
         self.settings_path=self.data_dir/'settings.json'
