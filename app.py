@@ -676,7 +676,15 @@ class App(QueueController, PlaylistViewController):
     def show_automatic_report(self,report):
         if report.get('account')!=self.store.account:raise ValueError('Bu rapor başka hesaba ait.')
         w=self.open_inline_panel('Otomatik ayrım · İncele ve hedef seç')
-        content=ttk.Frame(w,padding=16);content.pack(fill='both',expand=True)
+        canvas=tk.Canvas(w,highlightthickness=0,bg=SURFACE)
+        scroll=ttk.Scrollbar(w,orient='vertical',command=canvas.yview)
+        canvas.configure(yscrollcommand=scroll.set)
+        canvas.pack(side='left',fill='both',expand=True)
+        scroll.pack(side='right',fill='y')
+        content=ttk.Frame(canvas,padding=16)
+        content_window=canvas.create_window((0,0),window=content,anchor='nw')
+        content.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>',lambda event:canvas.itemconfigure(content_window,width=event.width))
         name=next((p['name'] for p in self.playlists if p['id']==report['source']),'Kaynak playlist')
         ttk.Label(content,text=name,font=('Segoe UI',18,'bold')).pack(anchor='w')
         counts={c:sum(r['category']==c for r in report['rows']) for c in CATEGORIES}
