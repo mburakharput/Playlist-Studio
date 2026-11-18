@@ -128,6 +128,8 @@ class App(QueueController, PlaylistViewController):
             selected=str(frame)==current
             self.navigation[title].configure(style='Active.Nav.TButton' if selected else 'Nav.TButton')
             if selected:self.page_title.set(title)
+        if current and current not in (str(frame) for frame in self.tabs.values()):
+            self.page_title.set(self.notebook.tab(current,'text'))
 
     def tree(self,parent,columns):
         frame=ttk.Frame(parent);frame.pack(fill='both',expand=True,pady=6)
