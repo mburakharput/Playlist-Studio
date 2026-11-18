@@ -423,14 +423,39 @@ class DesktopTests(unittest.TestCase):
         finally:
             other.destroy()
 
-    def test_inline_notification_is_an_embedded_panel(self):
+    def test_notices_are_compact_and_preserve_current_page(self):
         from embedded_dialogs import messagebox
+        a=self.app
+        a.notebook.select(a.tabs['Playlist’ler'])
+        selected=a.notebook.select()
         with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
-            messagebox.showinfo('Bilgi','İşlem başarılı')
-        self.assertEqual(len(self.app.notebook.tabs()),9)
-        self.assertEqual(self.app._inline_panel.master,self.app.notebook)
-        self.app._inline_panel.destroy()
-        self.assertEqual(len(self.app.notebook.tabs()),8)
+            self.assertEqual(messagebox.showinfo('Bilgi','Önce bir playlist seçin.'),'ok')
+        self.assertEqual(a.notebook.select(),selected)
+        self.assertEqual(len(a.notebook.tabs()),8)
+        self.assertTrue(a._notice_card.winfo_exists())
+        self.assertEqual(a._notice_card.winfo_manager(),'place')
+        notice=a._notice_card
+        messagebox.showwarning('Uyarı','Bir liste seçin.')
+        self.assertFalse(notice.winfo_exists())
+        self.assertTrue(a._notice_card.winfo_exists())
+        messagebox.showerror('İşlem','Kayıt bulunamadı.')
+        self.assertEqual(a.notebook.select(),selected)
+        self.assertEqual(len(a.notebook.tabs()),8)
+        a._notice_card.destroy()
+        a._notice_card=None
+
+    def test_notice_does_not_replace_an_existing_inline_confirmation_panel(self):
+        from embedded_dialogs import messagebox
+        a=self.app
+        panel=a.open_inline_panel('Dosya seçimi')
+        self.assertEqual(len(a.notebook.tabs()),9)
+        messagebox.showerror('Uyarı','Geçersiz dosya')
+        self.assertEqual(a.notebook.select(),str(panel))
+        self.assertTrue(panel.winfo_exists())
+        self.assertEqual(len(a.notebook.tabs()),9)
+        a._notice_card.destroy()
+        a._notice_card=None
+        panel.destroy()
 
     def test_embedded_file_open_uses_main_window(self):
         from embedded_dialogs import filedialog
