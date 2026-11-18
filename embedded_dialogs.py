@@ -43,8 +43,20 @@ def _dialog_area(title, message, parent=None):
     area = ttk.Frame(host, padding=12, borderwidth=1, relief='solid')
     area.pack(fill='x', padx=8, pady=8)
     ttk.Label(area, text=title, style='Title.TLabel').pack(anchor='w')
-    ttk.Label(area, text=str(message), wraplength=680, justify='left').pack(
-        fill='x', anchor='w', pady=(7, 12))
+    description=str(message)
+    if len(description)>500 or description.count('\\n')>8:
+        container=ttk.Frame(area)
+        container.pack(fill='both', expand=True, pady=(7, 12))
+        text=tk.Text(container, height=11, wrap='word', relief='flat')
+        scroll=ttk.Scrollbar(container, orient='vertical', command=text.yview)
+        text.configure(yscrollcommand=scroll.set)
+        text.pack(side='left', fill='both', expand=True)
+        scroll.pack(side='right', fill='y')
+        text.insert('1.0', description)
+        text.configure(state='disabled')
+    else:
+        ttk.Label(area, text=description, wraplength=680, justify='left').pack(
+            fill='x', anchor='w', pady=(7, 12))
     return area, temporary
 
 
