@@ -7,7 +7,6 @@ import sys
 import threading
 import time
 import uuid
-import webbrowser
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
@@ -364,11 +363,30 @@ class App(QueueController, PlaylistViewController):
         seconds=(t.get('duration_ms') or 0)//1000
         return '%s:%02d'%(seconds//60,seconds%60)
 
+    def show_spotify_link(self, title, url):
+        panel=self.open_inline_panel(title)
+        ttk.Label(panel,text='Spotify bağlantısı',style='Muted.TLabel').pack(anchor='w')
+        value=tk.StringVar(value=url)
+        entry=ttk.Entry(panel,textvariable=value,state='readonly',width=90)
+        entry.pack(fill='x',padx=8,pady=12)
+        def copy():
+            self.root.clipboard_clear()
+            self.root.clipboard_append(url)
+            self.status.set('Spotify bağlantısı panoya kopyalandı.')
+        ttk.Button(panel,text='Bağlantıyı kopyala',command=copy).pack(anchor='e',padx=8)
+
     def open_track(self):
         selection=self.track_tree.selection()
-        if selection and valid_uri(self.track_view[int(selection[0])].get('uri')):webbrowser.open('https://open.spotify.com/track/'+self.track_view[int(selection[0])]['uri'].split(':')[-1])
+        if not selection:return
+        try:track=self.track_view[int(selection[0])]
+        except (ValueError,IndexError):raise ValueError('Parça seçimi güncel değil.') from None
+        uri=track.get('uri')
+        if not valid_uri(uri):raise ValueError('Seçilen parçanın geçerli Spotify bağlantısı yok.')
+        self.show_spotify_link('Şarkı bağlantısı','https://open.spotify.com/track/'+uri.split(':')[-1])
 
-    def open_playlist(self):webbrowser.open('https://open.spotify.com/playlist/'+self.selected_playlist()['id'])
+    def open_playlist(self):
+        self.show_spotify_link('Playlist bağlantısı',
+                              'https://open.spotify.com/playlist/'+self.selected_playlist()['id'])
 
     def create_playlist(self):
         name=simpledialog.askstring('Yeni playlist','Playlist adı:')
