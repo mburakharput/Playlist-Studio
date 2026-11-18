@@ -70,9 +70,15 @@ class App(QueueController, PlaylistViewController):
         ttk.Label(top,textvariable=self.account_text,style='Muted.TLabel').pack(side='right',padx=15)
         self.connect_button=ttk.Button(top,text='Spotify’a bağlan',style='Primary.TButton',command=lambda:self.safe(self.connect));self.connect_button.pack(side='right')
         self.status=tk.StringVar(value='Hazır · Kayıtlı çalışmaların seni bekliyor.')
-        bottom=ttk.Frame(root,style='Shell.TFrame',padding=(22,9));bottom.pack(fill='x',side='bottom',before=shell)
-        self.status_label=ttk.Label(bottom,textvariable=self.status,style='Muted.TLabel');self.status_label.pack(side='left',fill='x',expand=True)
-        self.buttons(bottom,[('İşlem Merkezi',self.show_queue),('↻  Yenile',self.refresh),('Ⅱ / ▶',self.pause),('İptal',self.cancel)])
+        bottom=ttk.Frame(root,style='Shell.TFrame',padding=(18,7));bottom.pack(fill='x',side='bottom',before=shell)
+        controls=ttk.Frame(bottom,style='Shell.TFrame')
+        controls.pack(side='right')
+        for label,callback in [('İşlem Merkezi',self.show_queue),('↻ Yenile',self.refresh),
+                               ('Ⅱ / ▶',self.pause),('İptal',self.cancel)]:
+            ttk.Button(controls,text=label,style='Footer.TButton',
+                       command=lambda fn=callback:self.safe(fn)).pack(side='left',padx=(4,0))
+        self.status_label=ttk.Label(bottom,textvariable=self.status,style='FooterStatus.TLabel')
+        self.status_label.pack(side='left',fill='x',expand=True,padx=(0,12))
         self.notebook=ttk.Notebook(content);self.notebook.pack(fill='both',expand=True,padx=20,pady=(0,14))
         self.tabs={}
         for title in ('Ana Sayfa','Playlist’ler','İçe Aktar','Karşılaştır','Hareketli / Slow','Geçmiş ve Yedek','Kurallar','Ayarlar'):
@@ -95,6 +101,7 @@ class App(QueueController, PlaylistViewController):
         from update_config import CONFIG
         import release_updater
         self.update_button=install_tk(root,CONFIG,release_updater,close_for_update=self.close_for_update,auto_check=getattr(sys,'frozen',False))
+        self.update_button.pack(in_=self.update_actions_frame,side='left',pady=(2,0))
         self.worker_thread=threading.Thread(target=self.worker,daemon=True);self.worker_thread.start();self.drain_after=root.after(80,self.drain)
 
     def close_inline_panel(self):
@@ -1240,8 +1247,8 @@ class App(QueueController, PlaylistViewController):
         ttk.Label(version_card,text='PLAYLIST STUDIO',style='CardTitle.TLabel').pack(anchor='w')
         ttk.Label(version_card,text='Sürüm '+VERSION,style='Card.TLabel').pack(
             anchor='w',pady=(4,0))
-        updates=ttk.Frame(f);updates.pack(fill='x')
-        self.buttons(updates,[('Güncel sürümü kontrol et',self.check_version)])
+        self.update_actions_frame=ttk.Frame(f)
+        self.update_actions_frame.pack(fill='x',pady=(0,5))
         section(f,'Gizlilik ve veri güvenliği',pady=(12,5))
         for explanation in (
             'Oturum bilgileri Windows kullanıcı hesabına bağlı olarak şifrelenir.',
