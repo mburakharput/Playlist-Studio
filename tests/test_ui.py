@@ -493,7 +493,7 @@ class DesktopTests(unittest.TestCase):
     def test_in_app_file_picker_supports_enter_and_double_click(self):
         from embedded_dialogs import filedialog
         source=Path(self.tmp.name)/'keyboard.csv'
-        source.write_text('artist,title\\nA,B',encoding='utf-8')
+        source.write_text('artist,title\nA,B',encoding='utf-8')
         def choose():
             panel=self.app._inline_panel
             def find_listbox(widget):
