@@ -236,3 +236,7 @@ Playlist Studio'nun ana sekmeleri korunur. **İşlem Merkezi, yerel playlist ter
 Uyarılar, işlem onayları, metin girişleri ve dosya açma/kaydetme seçicisi de ana pencere içinde gösterilir; onaylanmadan Spotify yazma işlemi başlatılmaz. Dosya seçici klasörlere girme, üst klasöre çıkma ve tam yol yazmayı destekler. Kayıtta mevcut dosyanın üzerine yazmak için ayrıca **Evet / Onayla** gerekir. İşlem akışlarındaki hata/yedek güvenliği korunur. Gerçek Windows kurulum yardımcısı, güncellemeyi uygulamak için uygulama kapandıktan sonra ayrı sistem işlemi olarak başlatılır; tek pencere kuralı yalnız Playlist Studio'nun kendi açık arayüzü içindir.
 
 Ayrı pencere yerine gömülü sayfa kullanımı ve bazı giriş/onay/dosya akışları `tests/test_ui.py` kapsamında regresyon testlerine eklendi. Bu sürümün gerçek Windows görüntü ve erişilebilirlik kontrolleri ayrıca yapılmalıdır.
+
+## Tek pencere — dosya seçimi ve küçük ekran iyileştirmesi
+
+Uygulama içi dosya gezgininde **Dosya türü** seçicisi bulunur; CSV, Excel veya diğer desteklenen türler arasında geçiş yapılabilir. Dosya kaydedilirken adın uzantısı yoksa seçilen dosya türünün uzantısı kullanılır. Listeden dosyaya tek tıklama dosya adı alanını doldurur; klasöre girme işlemi mevcut güvenlik ve üzerine yazma onayıyla devam eder. Gömülü işlem sayfalarının uzun başlıkları satıra sığdırılır; **Geri / Kapat** düğmesi küçük ekranlarda sağda ayrı tutulur. Yeni Excel uzantısı regresyon testi `tests/test_ui.py` dosyasındadır.
