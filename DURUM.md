@@ -101,3 +101,7 @@ Bağımsız `update_ui.install_tk` testleri tam Playlist Studio çalışma alan�
 ## Tek pencere kullanım kolaylığı — 18 Kasım 2026
 
 Kullanıcının son bildirimine göre önceki tam yerel Windows test paketi başarıyla tamamlandı. Bundan sonra uygulama içi dosya gezgininin tür seçimi (CSV/Excel vb.), tek tıklamayla dosya adı doldurma ve küçük ekranlarda gömülü sayfa Geri/Kapat başlığı düzenlendi. Seçili Excel türüyle `.xlsx` uzantısını doğrulayan yeni arayüz regresyon testi eklendi. **Bu son paketin Windows test sonucu henüz alınmadı.** `main`, yayınlar ve kurulu uygulama değiştirilmiyor.
+
+## Tek pencere seçim korumaları — 18 Kasım 2026
+
+Son kullanıcı bildirimine göre önceki Windows yerel test turu başarılıydı. Yeni geliştirme paketinde, uygulama içi dosya kaydetme alanı seçilen dosya biçimiyle uyuşmayan açık uzantıları reddeder (örneğin Excel seçiliyken `.csv` adı). Eksik uzantılar seçilen biçime göre tamamlanır. Kayıtlı çalışma ve otomatik rapor seçimlerinde yalnızca tek, güncel satır kabul edilir; yanlış veya eksik seçimle işlem başlatılmaz. `tests/test_ui.py` dosyasına bu davranışlar için regresyon senaryoları eklenmiştir. **Bu paketin yeni Windows testleri henüz çalıştırılmadı;** kurulu uygulama, kişisel veri ve sürüm yayını değiştirilmedi.
