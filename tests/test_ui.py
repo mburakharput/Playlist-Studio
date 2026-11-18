@@ -390,6 +390,18 @@ class DesktopTests(unittest.TestCase):
             self.assertIsNone(simpledialog.askstring('Metin','Yeni ad:'))
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_embedded_notice_rejects_unrelated_root_without_opening_panel(self):
+        from embedded_dialogs import messagebox
+        other=tk.Tk()
+        other.withdraw()
+        try:
+            before=len(self.app.notebook.tabs())
+            with self.assertRaisesRegex(RuntimeError,'iletişim alanı'):
+                messagebox.showinfo('Bilgi','Başka pencere',parent=other)
+            self.assertEqual(len(self.app.notebook.tabs()),before)
+        finally:
+            other.destroy()
+
     def test_embedded_workspace_is_bound_only_to_its_root(self):
         from embedded_dialogs import app_for_root
         self.assertIs(app_for_root(self.root),self.app)
