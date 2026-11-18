@@ -10,8 +10,8 @@ import uuid
 import webbrowser
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk, filedialog
-from embedded_dialogs import messagebox, simpledialog, bind_app
+from tkinter import ttk
+from embedded_dialogs import messagebox, simpledialog, filedialog, bind_app
 
 from storage import Store, TokenVault
 from spotify import Spotify, Control, Cancelled, DEFAULT_CLIENT
