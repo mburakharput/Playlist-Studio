@@ -91,7 +91,7 @@ reddedilmesini de kapsar. Spotify yanıtları taklit edilmiştir.
 Windows EXE açılışı ve sekmeler örnek verilerle kontrol edilmiştir.
 Canlı Spotify girişi ve gerçek playlist değişiklikleri henüz doğrulanmamıştır.
 
-Windows paketini yeniden üretmek için `DERLE.bat` kullanılır. Sürüm 4.3.4 yapılandırmasında Inno Setup ile Program Files kurulumu ve Ed25519 manifest doğrulamalı güncelleme kodu bulunur. Windows Authenticode yayıncı imzası yoktur; canlı güncelleme ve kurulum sonuçları ayrıca doğrulanmalıdır.
+Windows uygulama dosyalarını Setup üretmeden yeniden oluşturmak için `build-windows.ps1 -Version 4.3.4` kullanılır. Testler `scripts/test-local-windows.ps1 -IncludeApplicationTests` ile çalıştırılır. Sürüm 4.3.4 yapılandırmasında Inno Setup ile Program Files kurulumu ve Ed25519 manifest doğrulamalı güncelleme kodu bulunur. Windows Authenticode yayıncı imzası yoktur; canlı güncelleme ve kurulum sonuçları ayrıca doğrulanmalıdır.
 
 Örnek verilerle açmak için:
 
