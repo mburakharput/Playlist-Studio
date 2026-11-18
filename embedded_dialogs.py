@@ -193,6 +193,15 @@ class _FileDialog:
             if save and not candidate.parent.is_dir():
                 notice.set('Hedef klasör bulunamadı: '+str(candidate.parent))
                 return
+            if save and candidate.exists():
+                if not candidate.is_file():
+                    notice.set('Bu yol bir dosya değil: '+str(candidate))
+                    return
+                if not messagebox.askyesno(
+                        'Üzerine yazma onayı',
+                        'Bu dosya zaten var. Üzerine yazılsın mı?\\n'+str(candidate),
+                        parent=temporary or area):
+                    return
             result[0] = str(candidate)
             completed.set(True)
         listing.bind('<Double-1>', activate)
