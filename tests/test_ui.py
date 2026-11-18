@@ -693,6 +693,24 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(panel.master,a.notebook)
         panel.destroy()
 
+    def test_queue_buttons_remain_in_two_rows_on_small_window(self):
+        a=self.app
+        a.show_queue()
+        panel=a.queue_window
+        buttons=[]
+        def visit(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Button):
+                    buttons.append(child)
+                visit(child)
+        visit(panel)
+        named={button.cget('text'):button for button in buttons}
+        self.assertEqual(named['Duraklat / Devam et'].grid_info()['row'],0)
+        self.assertEqual(named['İptal et'].grid_info()['row'],0)
+        self.assertEqual(named['Bekleyenleri temizle'].grid_info()['row'],1)
+        self.assertEqual(named['Bekleyenleri temizle'].grid_info()['columnspan'],2)
+        panel.destroy()
+
     def test_operation_center_reuses_window_and_reopens_after_close(self):
         a=self.app
         a.show_queue()
