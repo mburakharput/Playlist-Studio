@@ -118,12 +118,14 @@ class QueueController:
         listing=tk.Listbox(window,height=11,exportselection=False)
         listing.pack(fill='both',expand=True,padx=16,pady=8)
         controls=ttk.Frame(window,padding=(16,4));controls.pack(fill='x')
+        controls.columnconfigure(0,weight=1)
+        controls.columnconfigure(1,weight=1)
         pause_button=ttk.Button(controls,text='Duraklat / Devam et',command=self.pause)
-        pause_button.pack(side='left',padx=(0,8))
+        pause_button.grid(row=0,column=0,sticky='ew',padx=(0,4),pady=3)
         cancel_button=ttk.Button(controls,text='İptal et',command=self.cancel)
-        cancel_button.pack(side='left',padx=(0,8))
+        cancel_button.grid(row=0,column=1,sticky='ew',padx=(4,0),pady=3)
         clear_button=ttk.Button(controls,text='Bekleyenleri temizle',command=self.clear_pending)
-        clear_button.pack(side='left')
+        clear_button.grid(row=1,column=0,columnspan=2,sticky='ew',pady=3)
         ttk.Label(window,text='İptal, devam eden ağ isteği bittikten sonra uygulanır.',
                   style='Muted.TLabel').pack(anchor='w',padx=16,pady=(4,14))
         def refresh_list():
