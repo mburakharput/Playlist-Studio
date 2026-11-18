@@ -5,7 +5,8 @@ The hosting App owns its widgets, account state and lifecycle.
 """
 import queue
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk
+from embedded_dialogs import messagebox
 
 from spotify import Control, Cancelled
 
