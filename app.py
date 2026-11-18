@@ -171,6 +171,7 @@ class App(QueueController, PlaylistViewController):
             self.connect_button.configure(text='✓ Bağlı',state='disabled')
             self.onboarding_text.set('Spotify bağlı. Playlist’ler sekmesinden listeni açıp parçaları seçerek düzenleyebilirsin.')
             self.onboarding_button.configure(text='Spotify bağlı',state='disabled')
+            self.onboarding_button.pack_forget()
             self.playlists=[];self.loaded_tracks=[];self.loaded_pid=None;self.workspace=None;self.results=[];self.render_tracks();self.render_results()
             self.refresh_local();self.refresh()
         self.submit('Spotify bağlantısı',self.api.profile if saved else self.api.login,done,False)
@@ -252,18 +253,19 @@ class App(QueueController, PlaylistViewController):
 
     def build_home(self):
         f=self.tabs['Ana Sayfa']
-        Hero(f,lambda:self.notebook.select(self.tabs['Playlist’ler'])).pack(fill='x',pady=(0,20))
+        Hero(f,lambda:self.notebook.select(self.tabs['Playlist’ler'])).pack(fill='x',pady=(0,13))
         self.onboarding_text=tk.StringVar(value='Spotify’a bağlanarak listelerini yükle; istersen bağlantı olmadan yerel çalışmalarını sürdür.')
-        onboarding=ttk.Frame(f,style='Card.TFrame',padding=(14,10));onboarding.pack(fill='x',pady=(0,14))
+        onboarding=ttk.Frame(f,style='Card.TFrame',padding=(17,12));onboarding.pack(fill='x',pady=(0,13))
         ttk.Label(onboarding,textvariable=self.onboarding_text,style='Card.TLabel').pack(side='left',fill='x',expand=True)
         self.onboarding_button=ttk.Button(onboarding,text='Spotify’a bağlan',style='Primary.TButton',command=lambda:self.safe(self.connect));self.onboarding_button.pack(side='right',padx=(12,0))
-        stats=ttk.Frame(f);stats.pack(fill='x',pady=(0,18));self.stat_vars={}
+        section(f,'Kütüphanen bir bakışta','Listeler, çalışmalar ve güvenli yedeklerin tek yerde.',pady=(0,7))
+        stats=ttk.Frame(f);stats.pack(fill='x',pady=(0,12));self.stat_vars={}
         for title,key in [('Playlist','playlists'),('Kayıtlı çalışma','workspace'),('Etiketli parça','label'),('Güvenli yedek','backup')]:
-            card=ttk.Frame(stats,style='Card.TFrame',padding=16);card.pack(side='left',fill='x',expand=True,padx=(0,9))
+            card=ttk.Frame(stats,style='Card.TFrame',padding=(17,14));card.pack(side='left',fill='x',expand=True,padx=(0,9))
             var=tk.StringVar(value='0');self.stat_vars[key]=var
             ttk.Label(card,textvariable=var,style='Number.TLabel').pack(anchor='w')
             ttk.Label(card,text=title,style='Card.TLabel').pack(anchor='w',pady=(3,0))
-        ttk.Label(f,text='Sana ait bir düzen',font=('Segoe UI',17,'bold')).pack(anchor='w',pady=(0,10))
+        section(f,'Sana ait bir düzen','Hızlı başlangıç için çalışma alanını seç.',pady=(3,9))
         collections=ttk.Frame(f);collections.pack(fill='x');self.collection_cards=[]
         for title,subtitle,color,kind,target in [('Hareketli / Slow','Her parça doğru listede.','#315c42','wave','Hareketli / Slow'),('Listelerini birleştir','Tekrarsız, sana özel akış.','#483956','moon','Karşılaştır'),('Yeni bir başlangıç','Bir liste yükle, keşfet.','#2d4b5c','list','İçe Aktar')]:
             card=Collection(collections,title,subtitle,color,kind,lambda target=target:self.notebook.select(self.tabs[target]));card.pack(side='left',fill='x',expand=True,padx=(0,9));self.collection_cards.append(card)
@@ -1123,6 +1125,7 @@ class App(QueueController, PlaylistViewController):
         self.connect_button.configure(text='Spotify’a bağlan',state='normal')
         self.onboarding_text.set('Spotify’a bağlanarak listelerini yükle; istersen bağlantı olmadan yerel çalışmalarını sürdür.')
         self.onboarding_button.configure(text='Spotify’a bağlan',state='normal')
+        self.onboarding_button.pack(side='right',padx=(12,0))
         # Hide stale Spotify views without deleting the local catalog or labels.
         self.playlists=[];self.playlist_view=[];self.loaded_tracks=[];self.loaded_pid=None
         self.loaded_entry_count=0
