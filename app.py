@@ -104,10 +104,14 @@ class App(QueueController, PlaylistViewController):
                 panel.destroy()
 
     def open_inline_panel(self, title):
-        """Replace a temporary page, returning to its original tab on close."""
+        """Replace temporary content without losing the user's current base tab."""
         existing=getattr(self,'_inline_panel',None)
         if existing is not None and existing.winfo_exists():
+            selected=self.notebook.select()
+            on_existing=selected==str(existing)
             existing.destroy()
+            if not on_existing and selected in self.notebook.tabs():
+                self.notebook.select(selected)
         panel=InlinePanel(self.notebook,title)
         self._inline_panel=panel
         return panel
@@ -124,6 +128,8 @@ class App(QueueController, PlaylistViewController):
 
     def navigation_changed(self,event=None):
         current=self.notebook.select()
+        if not current or current not in self.notebook.tabs():
+            return
         for title,frame in self.tabs.items():
             selected=str(frame)==current
             self.navigation[title].configure(style='Active.Nav.TButton' if selected else 'Nav.TButton')
