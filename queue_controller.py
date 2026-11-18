@@ -42,7 +42,7 @@ class QueueController:
                 # The UI callback is part of completion: if it fails, App.safe
                 # must report the error rather than a later "Tamamlandı".
                 def finish(value=value,done=done,title=title,account=account):
-                    if getattr(self,'closing',False) or self.closed:
+                    if getattr(self,'closing',False) or getattr(self,'closed',False):
                         return
                     if account!=self.store.account:
                         raise ValueError('Hesap değişti; '+title+' sonucunu yeni hesaba uygulamadık.')
