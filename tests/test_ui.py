@@ -390,6 +390,16 @@ class DesktopTests(unittest.TestCase):
             self.assertIsNone(simpledialog.askstring('Metin','Yeni ad:'))
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_embedded_workspace_is_bound_only_to_its_root(self):
+        from embedded_dialogs import app_for_root
+        self.assertIs(app_for_root(self.root),self.app)
+        other=tk.Tk()
+        other.withdraw()
+        try:
+            self.assertIsNone(app_for_root(other))
+        finally:
+            other.destroy()
+
     def test_inline_notification_is_an_embedded_panel(self):
         from embedded_dialogs import messagebox
         with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
