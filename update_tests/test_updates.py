@@ -38,6 +38,24 @@ class Updates(unittest.TestCase):
     def test_wrong_repository_rejected(self):
         self.release['assets'][0]['browser_download_url']=self.release['assets'][0]['browser_download_url'].replace('owner/releases','attacker/releases')
         with self.assertRaises(u.UpdateError):self.signed()
+    def test_malformed_https_ports_fail_with_update_error(self):
+        for url in ('https://github.com:invalid/releases',
+                    'https://github.com:999999/releases',
+                    'https://github.com:/releases',
+                    'https://[invalid/releases'):
+            with self.subTest(url=url), self.assertRaises(u.UpdateError):
+                u.allowed_url(url)
+
+    def test_invalid_prefixed_tag_does_not_hide_valid_update(self):
+        broken=copy.deepcopy(self.release)
+        broken['tag_name']='App-v1.3.0-beta'
+        self.assertIsNone(u.candidate(self.config,broken))
+        body=json.dumps([broken,self.release]).encode('ascii')
+        with (patch.object(u,'open_url',return_value=io.BytesIO(body)),
+              patch.object(u,'_read_small',side_effect=[
+                  self.manifest.decode('ascii'),sign.sign(self.seed,self.manifest).hex()])):
+            self.assertEqual(u.check(self.config)['version'],'1.3.0')
+
     def test_redirect_restrictions(self):
         for url in ['http://github.com/a','https://github.com.evil.test/a','file:///tmp/a','https://user:secret@github.com/a','https://github.com:444/a']:
             with self.assertRaises(u.UpdateError):u.allowed_url(url)
