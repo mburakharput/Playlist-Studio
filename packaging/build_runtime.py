@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "packaging"))
 from build_windows import dependency
 
 def parsed_version(value):
-    if not isinstance(value, str) or not re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?", value):
         raise ValueError("Geçersiz sürüm: 1.0.0 veya 1.0.0.0 biçimini kullanın.")
     numbers = tuple(map(int, value.split(".")))
     if any(number > 65535 for number in numbers):
