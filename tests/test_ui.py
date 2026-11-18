@@ -435,6 +435,58 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(Path(selected),source)
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_embedded_save_rejects_extension_mismatched_to_file_type(self):
+        from embedded_dialogs import filedialog
+        def attempt():
+            panel=self.app._inline_panel
+            def widgets(widget):
+                yield widget
+                for child in widget.winfo_children():
+                    yield from widgets(child)
+            all_widgets=list(widgets(panel))
+            type_combo=next(w for w in all_widgets
+                            if isinstance(w,__import__('tkinter').ttk.Combobox)
+                            and 'Excel' in w.cget('values'))
+            type_combo.set('Excel')
+            type_combo.event_generate('<<ComboboxSelected>>')
+            entry=next(w for w in all_widgets
+                       if isinstance(w,__import__('tkinter').ttk.Entry)
+                       and not isinstance(w,__import__('tkinter').ttk.Combobox))
+            entry.delete(0,'end')
+            entry.insert(0,'wrong.csv')
+            self.click_embedded_button('Kaydet')
+            labels=[str(w.cget('text')) for w in all_widgets
+                    if isinstance(w,__import__('tkinter').ttk.Label)
+                    and 'textvariable' not in w.keys()]
+            self.assertTrue(panel.winfo_exists())
+            self.root.after(1,lambda:self.click_embedded_button('Vazgeç'))
+        self.root.after(30,attempt)
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            result=filedialog.asksaveasfilename(initialdir=self.tmp.name,
+                       filetypes=[('CSV','*.csv'),('Excel','*.xlsx')])
+        self.assertEqual(result,'')
+        self.assertFalse((Path(self.tmp.name)/'wrong.csv').exists())
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
+    def test_record_chooser_requires_selection_then_opens_selected_record(self):
+        a=self.app
+        a.store.put('workspace','demo-record',{'name':'Demo record'})
+        received=[]
+        a.choose_record('workspace','Kayıt aç',received.append)
+        panel=a._inline_panel
+        def trees(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Treeview):
+                    yield child
+                yield from trees(child)
+        tree=next(trees(panel))
+        self.assertEqual(received,[])
+        tree.selection_set('0')
+        self.click_embedded_button('Aç')
+        self.assertEqual(received[0]['name'],'Demo record')
+        self.assertFalse(panel.winfo_exists())
+        self.assertEqual(len(a.notebook.tabs()),8)
+
     def test_embedded_save_uses_selected_excel_file_extension(self):
         from embedded_dialogs import filedialog
         def choose_excel():
