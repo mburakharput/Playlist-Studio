@@ -386,6 +386,20 @@ class DesktopTests(unittest.TestCase):
         second.destroy()
         self.assertEqual(len(a.notebook.tabs()),8)
 
+    def test_paste_text_uses_embedded_page_not_toplevel(self):
+        a=self.app
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            a.paste_text()
+        self.assertEqual(a._inline_panel.master,a.notebook)
+        a._inline_panel.destroy()
+
+    def test_operation_center_uses_embedded_page_not_toplevel(self):
+        a=self.app
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            a.show_queue()
+        self.assertEqual(a.queue_window.master,a.notebook)
+        a.queue_window.destroy()
+
     def test_playlist_note_uses_embedded_panel(self):
         a=self.app
         a.set_playlists([{'id':'demo','name':'Demo'}])
