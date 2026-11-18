@@ -84,3 +84,12 @@ uygulamalarda erişim olmayabilir. 403/404/410 durumunda açıklama gösterilir,
 manuel etiketler korunur, veri olmayan parçalar tahminle doldurulmaz.
 Kaynak: https://developer.spotify.com/documentation/web-api/reference/get-several-audio-features
 Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanmadı.
+
+## 18 Kasım 2026 — tek pencere arayüzüne geçiş (geliştirme dalı)
+
+- Ana sekmeler korunarak **InlinePanel** üzerinden geçici işlem sayfası eklendi.
+- İşlem Merkezi, playlist tercihleri, içe aktarma sütun eşlemesi, metin yapıştırma, kayıt/alternatif seçimi, otomatik ayrım raporu ve tekrar temizliği artık `Toplevel` açmadan ana uygulama içinde gösteriliyor.
+- Metin girişi, onay, uyarı ve bilgi gösterimi ile dosya açma/kaydetme alanları da uygulama içine alındı. Dosya üzerine yazmak ayrıca onay gerektiriyor.
+- Spotify web bağlantısı açan düğmeler URL'yi içeride gösterip kopyalamayı sağlıyor. Otomatik ayrım raporu ve uzun onay metinleri kaydırılabiliyor.
+- Panel yaşam döngüsü, geri dönüş, tek pencere, onay, dosya açma ve bağlantı gösterimi için ek regresyon testleri yazıldı.
+- **Durum:** Kod geliştirme dalındadır; gerçek Windows görsel ve klavye/erişilebilirlik testleri henüz doğrulanmadı. Gerçek Spotify hesabına veya kurulu uygulamaya yazılmadı. GitHub Actions ve yayın başlatılmadı.
