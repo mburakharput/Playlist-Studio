@@ -407,7 +407,8 @@ class DesktopTests(unittest.TestCase):
             panel=self.app._inline_panel
             def find_entry(widget):
                 for child in widget.winfo_children():
-                    if isinstance(child, __import__('tkinter').ttk.Entry):
+                    if (isinstance(child, __import__('tkinter').ttk.Entry)
+                            and not isinstance(child, __import__('tkinter').ttk.Combobox)):
                         return child
                     result=find_entry(child)
                     if result is not None:return result
