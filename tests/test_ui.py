@@ -364,6 +364,41 @@ class DesktopTests(unittest.TestCase):
             submit.call_args.args[1]()
         move.assert_called_once_with('synthetic',0,1,2,['spotify:track:1','spotify:track:2'])
 
+    def click_embedded_button(self, label):
+        def visit(widget):
+            for child in widget.winfo_children():
+                if isinstance(child, __import__('tkinter').ttk.Button) and child.cget('text')==label:
+                    child.invoke()
+                    return True
+                if visit(child):
+                    return True
+            return False
+        if not visit(self.app.notebook):
+            self.fail('Embedded button not found: '+label)
+
+    def test_inline_confirmation_never_opens_toplevel(self):
+        from embedded_dialogs import messagebox
+        self.root.after(30,lambda:self.click_embedded_button('Evet / Onayla'))
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            self.assertTrue(messagebox.askyesno('Test onayı','Devam edilsin mi?'))
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
+    def test_inline_text_prompt_cancel_never_opens_toplevel(self):
+        from embedded_dialogs import simpledialog
+        self.root.after(30,lambda:self.click_embedded_button('Vazgeç'))
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            self.assertIsNone(simpledialog.askstring('Metin','Yeni ad:'))
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
+    def test_inline_notification_is_an_embedded_panel(self):
+        from embedded_dialogs import messagebox
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            messagebox.showinfo('Bilgi','İşlem başarılı')
+        self.assertEqual(len(self.app.notebook.tabs()),9)
+        self.assertEqual(self.app._inline_panel.master,self.app.notebook)
+        self.app._inline_panel.destroy()
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
     def test_embedded_panel_opens_inside_main_notebook_and_returns(self):
         a=self.app
         original=a.notebook.select()
