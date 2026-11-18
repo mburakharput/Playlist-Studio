@@ -751,6 +751,12 @@ class DesktopTests(unittest.TestCase):
         first=a.queue_window
         self.assertTrue(first.winfo_exists())
         self.assertTrue(first.bind('<Escape>'))
+        self.assertEqual(
+            sum(1 for child in first.winfo_children()
+                if isinstance(child,__import__('tkinter').ttk.Frame)
+                for label in child.winfo_children()
+                if isinstance(label,__import__('tkinter').ttk.Label)
+                and label.cget('text')=='İşlem Merkezi'),1)
         a.show_queue()
         self.assertIs(a.queue_window,first)
         first.destroy()
