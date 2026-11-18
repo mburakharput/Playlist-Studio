@@ -480,6 +480,9 @@ class DesktopTests(unittest.TestCase):
                     yield child
                 yield from trees(child)
         tree=next(trees(panel))
+        self.assertEqual(str(tree.cget('selectmode')),'browse')
+        self.assertTrue(tree.bind('<Return>'))
+        self.assertTrue(tree.bind('<Double-1>'))
         self.assertEqual(received,[])
         tree.selection_set('0')
         self.click_embedded_button('Aç')
