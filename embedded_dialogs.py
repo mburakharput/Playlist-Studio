@@ -145,6 +145,21 @@ class _FileDialog:
         completed = tk.BooleanVar(master=area, value=False)
         result = [None]
         ttk.Label(area, textvariable=location, wraplength=680).pack(anchor='w')
+        places = {'Kullanıcı klasörü':Path.home()}
+        for label, directory in (('Masaüstü',Path.home()/'Desktop'),
+                                 ('Belgeler',Path.home()/'Documents'),
+                                 ('İndirilenler',Path.home()/'Downloads')):
+            if directory.is_dir():
+                places[label]=directory
+        import os
+        if os.name=='nt':
+            for letter in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+                drive=Path(letter+':'+chr(92))
+                if drive.is_dir():places[letter+':']=drive
+        shortcut=tk.StringVar(master=area)
+        chooser=ttk.Combobox(area,textvariable=shortcut,values=list(places),
+                             state='readonly',width=24)
+        chooser.pack(anchor='w',pady=(4,5))
         listing = tk.Listbox(area, height=12, exportselection=False)
         listing.pack(fill='both', expand=True, pady=6)
         ttk.Entry(area, textvariable=pathname).pack(fill='x', pady=(4, 6))
@@ -216,6 +231,12 @@ class _FileDialog:
                     return
             result[0] = str(candidate)
             completed.set(True)
+        def choose_place(event=None):
+            target=places.get(shortcut.get())
+            if target is not None:
+                folder[0]=target
+                refresh()
+        chooser.bind('<<ComboboxSelected>>',choose_place)
         listing.bind('<Double-1>', activate)
         ttk.Button(area, text='Seçilen klasöre gir / Dosyayı seç', command=activate).pack(anchor='w')
         row = ttk.Frame(area)
