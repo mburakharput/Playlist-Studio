@@ -85,14 +85,15 @@ def section(parent, title, description='', *, pady=(10, 6)):
     return container
 
 
-def labeled_control(parent, title, control, *, expand=False):
-    """Place an existing entry or selector below its persistent label."""
+def labeled_control(parent, title, create_control, *, expand=False):
+    """Create an entry or selector under a persistent label; return the widget."""
     wrapper = ttk.Frame(parent)
     wrapper.pack(side='left', fill='x' if expand else 'none',
                  expand=expand, padx=(0, 12), pady=3)
     ttk.Label(wrapper, text=title, style='Field.TLabel').pack(anchor='w', pady=(0, 4))
-    control.pack(in_=wrapper, fill='x')
-    return wrapper
+    control = create_control(wrapper)
+    control.pack(fill='x')
+    return control
 
 
 class Actions(ttk.Frame):
