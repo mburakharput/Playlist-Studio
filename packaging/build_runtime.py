@@ -55,6 +55,22 @@ def validate_output(directory):
             raise RuntimeError("Derleme içinde kişisel veri olabilir: " + file.name)
     return exe
 
+def smoke_frozen(bundle, expected_version, scratch):
+    """Verify the staged EXE starts with disposable local data before replacing dist."""
+    exe = bundle / "PlaylistStudio.exe"
+    result_file = scratch / "startup-result.json"
+    data_dir = scratch / "smoke-data"
+    env = dict(os.environ, LOCALAPPDATA=str(scratch / "smoke-profile"),
+               PYTHONUTF8="1")
+    result = subprocess.run(
+        [str(exe), "--data-dir", str(data_dir), "--smoke-test", str(result_file)],
+        cwd=scratch, env=env, capture_output=True, timeout=120)
+    if result.returncode or not result_file.is_file():
+        raise RuntimeError("Derlenen uygulama izole açılış testini geçemedi.")
+    report = json.loads(result_file.read_text(encoding="utf-8"))
+    if report.get("status") != "ok" or report.get("version") != expected_version:
+        raise RuntimeError("EXE açılış sürümü istenen -Version ile eşleşmiyor.")
+
 def build(value):
     parsed_version(value)
     config = json.loads((ROOT / "release-config.json").read_text(encoding="utf-8"))
@@ -88,6 +104,7 @@ def build(value):
             source.write_bytes(original)
         bundle = staged / "PlaylistStudio"
         validate_output(bundle)
+        smoke_frozen(bundle, value, scratch)
         destination = ROOT / "dist"
         # Only replace the generated bundle after a successful freeze.
         if destination.exists():
