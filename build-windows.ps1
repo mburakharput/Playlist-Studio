@@ -3,7 +3,7 @@ param([string]$Version)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-if ([string]::IsNullOrWhiteSpace($Version) -or $Version -cnotmatch '^\d+\.\d+\.\d+(?:\.\d+)?$') {
+if ([string]::IsNullOrWhiteSpace($Version) -or $Version -cnotmatch '^[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}(?:\.[0-9]{1,5})?$') {
     Write-Error 'Geçerli bir -Version belirtin (örnek: .\build-windows.ps1 -Version 1.0.0).'
     exit 2
 }
