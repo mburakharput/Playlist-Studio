@@ -1,4 +1,5 @@
 """Embedded operation pages for the single-window Tk workspace."""
+import tkinter as tk
 from tkinter import ttk
 
 
@@ -19,10 +20,14 @@ class InlinePanel(ttk.Frame):
 
     def destroy(self):
         notebook = self.notebook
-        if self.winfo_exists():
-            is_current = notebook.select() == str(self)
-            if str(self) in notebook.tabs():
-                notebook.forget(self)
-            if is_current and self.return_tab in notebook.tabs():
-                notebook.select(self.return_tab)
+        try:
+            if self.winfo_exists():
+                is_current = notebook.select() == str(self)
+                if str(self) in notebook.tabs():
+                    notebook.forget(self)
+                if is_current and self.return_tab in notebook.tabs():
+                    notebook.select(self.return_tab)
+        except tk.TclError:
+            # Parent notebook may already be shutting down.
+            pass
         super().destroy()
