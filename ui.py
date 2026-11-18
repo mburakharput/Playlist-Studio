@@ -115,6 +115,45 @@ def labeled_control(parent, title, create_control, *, expand=False):
     return control
 
 
+
+def scrollable_page(parent):
+    """Keep dense pages reachable in short windows without resizing the shell."""
+    outer=ttk.Frame(parent)
+    outer.pack(fill='both',expand=True)
+    canvas=tk.Canvas(outer,bg=SURFACE,highlightthickness=0,borderwidth=0,
+                     yscrollincrement=28)
+    bar=ttk.Scrollbar(outer,orient='vertical',command=canvas.yview)
+    canvas.pack(side='left',fill='both',expand=True)
+    canvas.configure(yscrollcommand=bar.set)
+    inner=ttk.Frame(canvas)
+    item=canvas.create_window((0,0),window=inner,anchor='nw')
+    def resize(event):
+        canvas.itemconfigure(item,width=event.width)
+        canvas.configure(scrollregion=canvas.bbox('all'))
+    canvas.bind('<Configure>',resize)
+    def content_changed(event=None):
+        canvas.configure(scrollregion=canvas.bbox('all'))
+        total=canvas.bbox('all')
+        if total and total[3]>canvas.winfo_height()+2:
+            if not bar.winfo_manager():bar.pack(side='right',fill='y')
+        elif bar.winfo_manager():
+            bar.pack_forget()
+            canvas.yview_moveto(0)
+    inner.bind('<Configure>',content_changed)
+    def wheel(event):
+        # Treeviews/listboxes scroll their own content; labels and forms scroll the page.
+        if event.delta:
+            canvas.yview_scroll(-int(event.delta/120) or (-1 if event.delta>0 else 1),'units')
+    def bind_wheel(widget):
+        if isinstance(widget,(ttk.Treeview,tk.Listbox,ttk.Combobox,tk.Text)):
+            return
+        widget.bind('<MouseWheel>',wheel,add='+')
+        for child in widget.winfo_children():
+            bind_wheel(child)
+    inner.bind('<Map>',lambda event:inner.after_idle(lambda:bind_wheel(inner)),add='+')
+    return inner
+
+
 class Actions(ttk.Frame):
     """Wrap actions inside their own surface without mixing pack and grid."""
     def __init__(self,parent,items,safe):
