@@ -1,0 +1,5 @@
+{
+  "executable": "PlaylistStudio.exe",
+  "layout": "onedir-flat",
+  "installer": false
+}
