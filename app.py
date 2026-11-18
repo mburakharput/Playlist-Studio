@@ -104,7 +104,7 @@ class App(QueueController, PlaylistViewController):
                 panel.destroy()
 
     def open_inline_panel(self, title):
-        """Show operation content inside the main window, not a new window."""
+        """Replace a temporary page, returning to its original tab on close."""
         existing=getattr(self,'_inline_panel',None)
         if existing is not None and existing.winfo_exists():
             existing.destroy()
@@ -477,20 +477,25 @@ class App(QueueController, PlaylistViewController):
         preview=tk.Text(w,height=8);preview.pack(fill='both',expand=True,padx=12);preview.insert('1.0','\n'.join(' | '.join(map(str,r)) for r in table[:6]));preview.configure(state='disabled')
         def use():
             columns=[b.current()-1 if b.current()>0 else None for b in boxes]
-            inputs,bad=table_rows(table,*columns);self.accept_import(inputs,bad);w.destroy()
+            inputs,bad=table_rows(table,*columns)
+            if self.accept_import(inputs,bad) and w.winfo_exists():
+                w.destroy()
         ttk.Button(w,text='İçe aktar',command=lambda:self.safe(use)).pack(pady=10)
 
     def accept_import(self, inputs, bad):
         if not inputs:raise ValueError('Geçerli sanatçı/şarkı veya Spotify URI satırı yok.')
-        if bad and not messagebox.askyesno('Hatalı satırlar','%s geçerli kayıt. Atlanacak satırlar: %s. Devam edilsin mi?'%(len(inputs),', '.join(map(str,bad[:30])))):return
+        if bad and not messagebox.askyesno('Hatalı satırlar','%s geçerli kayıt. Atlanacak satırlar: %s. Devam edilsin mi?'%(len(inputs),', '.join(map(str,bad[:30])))):
+            return False
         self.new_workspace(inputs)
+        return True
 
     def paste_text(self):
         w=self.open_inline_panel('Liste yapıştır')
         ttk.Label(w,text='Sanatçı - Şarkı satırları veya Spotify şarkı bağlantıları').pack(pady=8)
         text=tk.Text(w);text.pack(fill='both',expand=True,padx=10)
         def use():
-            self.accept_import(*parse_text(text.get('1.0','end')));w.destroy()
+            if self.accept_import(*parse_text(text.get('1.0','end'))) and w.winfo_exists():
+                w.destroy()
         ttk.Button(w,text='Listeyi al',command=lambda:self.safe(use)).pack(pady=10)
 
     def save_workspace(self):
