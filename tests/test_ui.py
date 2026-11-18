@@ -560,8 +560,8 @@ class DesktopTests(unittest.TestCase):
                   if isinstance(child,tk.Text))
         text.insert('1.0','Artist - Song')
         old_workspace=a.workspace
-        with patch('app.parse_text',return_value=([{'artist':'Artist','title':'Song'}],[2])), \\
-             patch('app.messagebox.askyesno',return_value=False):
+        with (patch('app.parse_text',return_value=([{'artist':'Artist','title':'Song'}],[2])),
+              patch('app.messagebox.askyesno',return_value=False)):
             self.click_embedded_button('Listeyi al')
         self.assertTrue(panel.winfo_exists())
         self.assertEqual(text.get('1.0','end-1c'),'Artist - Song')
@@ -572,8 +572,8 @@ class DesktopTests(unittest.TestCase):
         a=self.app
         a.paste_text()
         panel=a._inline_panel
-        with patch('app.parse_text',return_value=([{'artist':'Artist','title':'Song'}],[2])), \\
-             patch('app.messagebox.askyesno',return_value=True):
+        with (patch('app.parse_text',return_value=([{'artist':'Artist','title':'Song'}],[2])),
+              patch('app.messagebox.askyesno',return_value=True)):
             self.click_embedded_button('Listeyi al')
         self.assertFalse(panel.winfo_exists())
         self.assertEqual(a.workspace['inputs'][0]['title'],'Song')
