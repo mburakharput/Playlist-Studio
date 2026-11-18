@@ -31,15 +31,22 @@ def app_for_root(root):
 
 
 def _host(title, parent=None):
+    """Never attach a prompt to a different or already closed Tk root."""
     app = _active_app
-    if app is None or getattr(app, 'closed', False):
+    if app is None:
+        return None, None
+    try:
+        root = parent.winfo_toplevel() if parent is not None else app.root
+    except (AttributeError, tk.TclError):
+        return None, None
+    if app_for_root(root) is not app:
         return None, None
     if parent is not None:
         try:
             if parent.winfo_exists() and parent is getattr(app, '_inline_panel', None):
                 return parent, None
         except tk.TclError:
-            pass
+            return None, None
     current = getattr(app, '_inline_panel', None)
     if current is not None:
         try:
