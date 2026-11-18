@@ -15,6 +15,21 @@ def bind_app(app):
     _active_app = app
 
 
+def app_for_root(root):
+    """Find a live embedded workspace only for its own Tk root."""
+    app = _active_app
+    if app is None or getattr(app, 'closed', False):
+        return None
+    if getattr(app, 'root', None) is not root:
+        return None
+    try:
+        if not root.winfo_exists() or not app.notebook.winfo_exists():
+            return None
+    except (AttributeError, tk.TclError):
+        return None
+    return app
+
+
 def _host(title, parent=None):
     app = _active_app
     if app is None or getattr(app, 'closed', False):
