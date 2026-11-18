@@ -402,7 +402,7 @@ class DesktopTests(unittest.TestCase):
     def test_embedded_file_open_uses_main_window(self):
         from embedded_dialogs import filedialog
         source=Path(self.tmp.name)/'sample.csv'
-        source.write_text('artist,title\\nA,B',encoding='utf-8')
+        source.write_text('artist,title\nA,B',encoding='utf-8')
         def choose():
             panel=self.app._inline_panel
             def find_entry(widget):
