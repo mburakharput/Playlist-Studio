@@ -23,6 +23,9 @@ else {
 Push-Location $root
 try {
     # Do not run an installer or modify a user's application/profile.
+    # Preserve dependency installation used by the current Windows build.
+    & $pythonExe @pythonArgs -m pip install -r (Join-Path $root 'requirements-build.txt')
+    if ($LASTEXITCODE -ne 0) { throw 'Windows derleme bağımlılıkları kurulamadı.' }
     # Existing isolated test runner: disposable LOCALAPPDATA, no Spotify writes.
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'scripts\test-local-windows.ps1') -IncludeApplicationTests
     if ($LASTEXITCODE -ne 0) { throw 'Yerel Windows testleri başarısız.' }
