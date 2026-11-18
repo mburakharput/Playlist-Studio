@@ -490,6 +490,35 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(panel.winfo_exists())
         self.assertEqual(len(a.notebook.tabs()),8)
 
+    def test_in_app_file_picker_supports_enter_and_double_click(self):
+        from embedded_dialogs import filedialog
+        source=Path(self.tmp.name)/'keyboard.csv'
+        source.write_text('artist,title\\nA,B',encoding='utf-8')
+        def choose():
+            panel=self.app._inline_panel
+            def find_listbox(widget):
+                for child in widget.winfo_children():
+                    if isinstance(child,tk.Listbox):
+                        return child
+                    found=find_listbox(child)
+                    if found is not None:
+                        return found
+                return None
+            listing=find_listbox(panel)
+            self.assertIsNotNone(listing)
+            self.assertTrue(listing.bind('<Return>'))
+            self.assertTrue(listing.bind('<Double-1>'))
+            names=[listing.get(i) for i in range(listing.size())]
+            index=next(i for i,name in enumerate(names) if 'keyboard.csv' in name)
+            listing.selection_set(index)
+            listing.event_generate('<Return>')
+        self.root.after(30,choose)
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            selected=filedialog.askopenfilename(initialdir=self.tmp.name,
+                                                filetypes=[('CSV','*.csv')])
+        self.assertEqual(Path(selected),source)
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
     def test_embedded_save_uses_selected_excel_file_extension(self):
         from embedded_dialogs import filedialog
         def choose_excel():
