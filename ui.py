@@ -35,6 +35,12 @@ def theme(root):
     s=ttk.Style(root);s.theme_use('clam')
     s.configure('.',background=SURFACE,foreground=TEXT,font=('Segoe UI',10),borderwidth=0)
     s.configure('TFrame',background=SURFACE)
+    s.configure('Footer.TButton',background=CARD,foreground=TEXT,
+                padding=(12,7),font=('Segoe UI',9),borderwidth=0,relief='flat')
+    s.map('Footer.TButton',background=[('active',HOVER),('pressed','#30443b')],
+          foreground=[('disabled','#61706d')])
+    s.configure('FooterStatus.TLabel',background=BG,foreground=MUTED,
+                font=('Segoe UI',9))
     s.configure('Shell.TFrame',background=BG)
     s.configure('Card.TFrame',background=CARD)
     s.configure('TLabel',background=SURFACE,foreground=TEXT)
