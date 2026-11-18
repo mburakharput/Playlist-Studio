@@ -502,6 +502,23 @@ class DesktopTests(unittest.TestCase):
                             for entry in entries))
         a._inline_panel.destroy()
 
+    def test_spotify_link_value_persists_after_garbage_collection(self):
+        import gc
+        a=self.app
+        url='https://open.spotify.com/track/synthetic123'
+        a.show_spotify_link('Şarkı bağlantısı',url)
+        gc.collect()
+        entries=[]
+        def gather(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Entry):
+                    entries.append(child)
+                gather(child)
+        gather(a._inline_panel)
+        self.assertTrue(any(entry.get()==url and str(entry.cget('state'))=='readonly'
+                            for entry in entries))
+        a._inline_panel.destroy()
+
     def test_playlist_note_uses_embedded_panel(self):
         a=self.app
         a.set_playlists([{'id':'demo','name':'Demo'}])
