@@ -228,3 +228,11 @@ Playlist hedef kutusunda seçili satırın görüntülenen adı ve Spotify kimli
 ## Playlist kataloğu doğrulaması ve oturumdan çıkış
 
 Spotify'dan dönen playlist kataloğu **ekran veya yerel katalog değiştirilmeden önce** doğrulanır. Yinelenen Spotify kimlikleri, kimliği veya adı eksik/geçersiz kayıtlar reddedilir; mevcut katalog ve hedef seçimleri korunur. Boş katalog geçerlidir. Spotify oturumu kapatıldığında eski playlist ve parça tabloları ile hedef/kaynak seçim kutuları temizlenir; **yerel katalog, etiketler ve kişisel veritabanı silinmez**. Bu davranışlar `tests/test_ui.py` dosyasında sentetik kayıtlarla sınanır.
+
+## Tek pencere arayüzü — uygulama içi işlemler
+
+Playlist Studio'nun ana sekmeleri korunur. **İşlem Merkezi, yerel playlist tercihleri, sütun eşleme, metin yapıştırma, kayıt seçimi, alternatif şarkılar, otomatik ayrım raporu ve tekrar temizliği** artık ayrı Tk pencereleri yerine ana çalışma alanındaki geçici sekmede açılır. Üstteki **← Geri / Kapat** düğmesi veya `Esc` ile önceki ekrana dönülür; yeniden açılan panel eskisinin yerine geçer. Playlist/şarkı Spotify bağlantıları da tarayıcı açmadan içeride görüntülenip panoya kopyalanabilir.
+
+Uyarılar, işlem onayları, metin girişleri ve dosya açma/kaydetme seçicisi de ana pencere içinde gösterilir; onaylanmadan Spotify yazma işlemi başlatılmaz. Dosya seçici klasörlere girme, üst klasöre çıkma ve tam yol yazmayı destekler. Kayıtta mevcut dosyanın üzerine yazmak için ayrıca **Evet / Onayla** gerekir. İşlem akışlarındaki hata/yedek güvenliği korunur. Gerçek Windows kurulum yardımcısı, güncellemeyi uygulamak için uygulama kapandıktan sonra ayrı sistem işlemi olarak başlatılır; tek pencere kuralı yalnız Playlist Studio'nun kendi açık arayüzü içindir.
+
+Ayrı pencere yerine gömülü sayfa kullanımı ve bazı giriş/onay/dosya akışları `tests/test_ui.py` kapsamında regresyon testlerine eklendi. Bu sürümün gerçek Windows görüntü ve erişilebilirlik kontrolleri ayrıca yapılmalıdır.
