@@ -390,6 +390,17 @@ class DesktopTests(unittest.TestCase):
             self.assertIsNone(simpledialog.askstring('Metin','Yeni ad:'))
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_embedded_dialog_owner_is_released_on_unbind(self):
+        from embedded_dialogs import bind_app, unbind_app, app_for_root
+        a=self.app
+        self.assertIs(app_for_root(self.root),a)
+        try:
+            unbind_app(a)
+            self.assertIsNone(app_for_root(self.root))
+        finally:
+            bind_app(a)
+        self.assertIs(app_for_root(self.root),a)
+
     def test_embedded_notice_rejects_unrelated_root_without_opening_panel(self):
         from embedded_dialogs import messagebox
         other=tk.Tk()
