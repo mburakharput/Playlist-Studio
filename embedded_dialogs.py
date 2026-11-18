@@ -115,3 +115,103 @@ class _SimpleDialog:
 
 messagebox = _MessageBox()
 simpledialog = _SimpleDialog()
+
+
+class _FileDialog:
+    """A small in-app directory navigator; never invokes an OS dialog."""
+
+    def _choose(self, save=False, **kwargs):
+        from pathlib import Path
+        import fnmatch
+        title = kwargs.get('title') or ('Dosyayı kaydet' if save else 'Dosya aç')
+        area, temporary = _dialog_area(title, 'Konum seçin veya tam dosya yolunu girin.')
+        folder = [Path(kwargs.get('initialdir') or Path.home()).expanduser()]
+        initial_name = kwargs.get('initialfile') or ''
+        pathname = tk.StringVar(master=area, value=initial_name)
+        location = tk.StringVar(master=area, value=str(folder[0]))
+        notice = tk.StringVar(master=area, value='')
+        completed = tk.BooleanVar(master=area, value=False)
+        result = [None]
+        ttk.Label(area, textvariable=location, wraplength=680).pack(anchor='w')
+        listing = tk.Listbox(area, height=12, exportselection=False)
+        listing.pack(fill='both', expand=True, pady=6)
+        ttk.Entry(area, textvariable=pathname).pack(fill='x', pady=(4, 6))
+        ttk.Label(area, textvariable=notice, wraplength=680).pack(anchor='w')
+        items = []
+        patterns = []
+        for _label, spec in kwargs.get('filetypes', []):
+            if isinstance(spec, str):
+                patterns.extend(spec.split())
+            elif isinstance(spec, (tuple, list)):
+                patterns.extend(spec)
+        def refresh():
+            listing.delete(0, 'end')
+            items.clear()
+            location.set(str(folder[0]))
+            if folder[0].parent != folder[0]:
+                items.append(('..', folder[0].parent, True))
+            try:
+                entries = sorted(folder[0].iterdir(), key=lambda p: (not p.is_dir(), p.name.casefold()))
+                for path in entries:
+                    if path.is_dir():
+                        items.append((path.name+'/', path, True))
+                    elif not patterns or any(fnmatch.fnmatch(path.name.lower(), pat.lower())
+                                            for pat in patterns):
+                        items.append((path.name, path, False))
+                for label, path, is_dir in items:
+                    listing.insert('end', ('📁 ' if is_dir else '📄 ')+label)
+                notice.set('')
+            except OSError as exc:
+                notice.set('Klasör açılamadı: '+str(exc))
+        def activate(event=None):
+            selected = listing.curselection()
+            if not selected:
+                return
+            _label, path, is_dir = items[selected[0]]
+            if is_dir:
+                folder[0] = path
+                refresh()
+            else:
+                pathname.set(path.name)
+        def finish(ok):
+            if not ok:
+                completed.set(True)
+                return
+            raw = pathname.get().strip()
+            if not raw:
+                notice.set('Dosya adını veya yolunu girin.')
+                return
+            candidate = Path(raw).expanduser()
+            if not candidate.is_absolute():
+                candidate = folder[0]/candidate
+            suffix = kwargs.get('defaultextension', '')
+            if save and suffix and not candidate.suffix:
+                candidate = candidate.with_suffix(suffix)
+            if not save and (not candidate.is_file()):
+                notice.set('Dosya bulunamadı: '+str(candidate))
+                return
+            if save and not candidate.parent.is_dir():
+                notice.set('Hedef klasör bulunamadı: '+str(candidate.parent))
+                return
+            result[0] = str(candidate)
+            completed.set(True)
+        listing.bind('<Double-1>', activate)
+        ttk.Button(area, text='Seçilen klasöre gir / Dosyayı seç', command=activate).pack(anchor='w')
+        row = ttk.Frame(area)
+        row.pack(anchor='e', pady=5)
+        ttk.Button(row, text='Vazgeç', command=lambda:finish(False)).pack(side='left', padx=5)
+        ttk.Button(row, text='Kaydet' if save else 'Aç', command=lambda:finish(True)).pack(side='left')
+        area.bind('<Destroy>', lambda event:completed.set(True) if event.widget is area else None, add='+')
+        refresh()
+        area.wait_variable(completed)
+        _dismiss(area, temporary)
+        return result[0] or ''
+
+    def askopenfilename(self, **kwargs):
+        return self._choose(save=False, **kwargs)
+
+    def asksaveasfilename(self, **kwargs):
+        return self._choose(save=True, **kwargs)
+
+
+filedialog = _FileDialog()
