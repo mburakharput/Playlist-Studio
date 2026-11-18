@@ -180,12 +180,22 @@ class _FileDialog:
         ttk.Entry(area, textvariable=pathname).pack(fill='x', pady=(4, 6))
         ttk.Label(area, textvariable=notice, wraplength=680).pack(anchor='w')
         items = []
-        patterns = []
-        for _label, spec in kwargs.get('filetypes', []):
-            if isinstance(spec, str):
-                patterns.extend(spec.split())
-            elif isinstance(spec, (tuple, list)):
-                patterns.extend(spec)
+        filetypes = list(kwargs.get('filetypes', []))
+        type_names = [label for label, _spec in filetypes]
+        selected_type = tk.StringVar(master=area, value=type_names[0] if type_names else '')
+        if type_names:
+            type_row = ttk.Frame(area)
+            type_row.pack(fill='x', pady=(2, 6))
+            ttk.Label(type_row, text='Dosya türü:').pack(side='left', padx=(0, 7))
+            types = ttk.Combobox(type_row, textvariable=selected_type, values=type_names,
+                                 state='readonly', width=26)
+            types.pack(side='left')
+        def patterns_for_type():
+            if not filetypes:
+                return []
+            index = type_names.index(selected_type.get())
+            spec = filetypes[index][1]
+            return spec.split() if isinstance(spec, str) else list(spec)
         def refresh():
             listing.delete(0, 'end')
             items.clear()
@@ -197,14 +207,21 @@ class _FileDialog:
                 for path in entries:
                     if path.is_dir():
                         items.append((path.name+'/', path, True))
-                    elif not patterns or any(fnmatch.fnmatch(path.name.lower(), pat.lower())
-                                            for pat in patterns):
+                    elif (not patterns_for_type() or
+                          any(fnmatch.fnmatch(path.name.lower(), pat.lower())
+                              for pat in patterns_for_type())):
                         items.append((path.name, path, False))
                 for label, path, is_dir in items:
                     listing.insert('end', ('📁 ' if is_dir else '📄 ')+label)
                 notice.set('')
             except OSError as exc:
                 notice.set('Klasör açılamadı: '+str(exc))
+        def highlight(event=None):
+            selected = listing.curselection()
+            if selected:
+                _label, path, is_dir = items[selected[0]]
+                if not is_dir:
+                    pathname.set(path.name)
         def activate(event=None):
             selected = listing.curselection()
             if not selected:
@@ -212,6 +229,7 @@ class _FileDialog:
             _label, path, is_dir = items[selected[0]]
             if is_dir:
                 folder[0] = path
+                pathname.set('')
                 refresh()
             else:
                 pathname.set(path.name)
@@ -227,6 +245,11 @@ class _FileDialog:
             if not candidate.is_absolute():
                 candidate = folder[0]/candidate
             suffix = kwargs.get('defaultextension', '')
+            if save and filetypes:
+                for pattern in patterns_for_type():
+                    if pattern.startswith('*.') and '*' not in pattern[2:] and '?' not in pattern:
+                        suffix = pattern[1:]
+                        break
             if save and suffix and not candidate.suffix:
                 candidate = candidate.with_suffix(suffix)
             if not save and (not candidate.is_file()):
@@ -252,6 +275,9 @@ class _FileDialog:
                 folder[0]=target
                 refresh()
         chooser.bind('<<ComboboxSelected>>',choose_place)
+        if type_names:
+            types.bind('<<ComboboxSelected>>',lambda event:refresh())
+        listing.bind('<<ListboxSelect>>',highlight)
         listing.bind('<Double-1>', activate)
         ttk.Button(area, text='Seçilen klasöre gir / Dosyayı seç', command=activate).pack(anchor='w')
         row = ttk.Frame(area)
