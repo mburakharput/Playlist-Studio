@@ -110,11 +110,10 @@ class QueueController:
                     return
             except tk.TclError:pass
         window=self.open_inline_panel('İşlem Merkezi');self.queue_window=window
-        window.bind('<Escape>',lambda event:window.destroy())
-        header=ttk.Frame(window,padding=(16,14));header.pack(fill='x')
-        ttk.Label(header,text='İşlem Merkezi',style='Title.TLabel').pack(anchor='w')
+        # InlinePanel owns the title, back button and Escape shortcut.
+        header=ttk.Frame(window,padding=(16,4));header.pack(fill='x')
         summary=tk.StringVar(value='İşlem durumu okunuyor…')
-        ttk.Label(header,textvariable=summary,style='Muted.TLabel').pack(anchor='w',pady=(5,0))
+        ttk.Label(header,textvariable=summary,style='Muted.TLabel').pack(anchor='w',pady=(0,5))
         listing=tk.Listbox(window,height=11,exportselection=False)
         listing.pack(fill='both',expand=True,padx=16,pady=8)
         controls=ttk.Frame(window,padding=(16,4));controls.pack(fill='x')
