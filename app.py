@@ -375,8 +375,11 @@ class App(QueueController, PlaylistViewController):
     def show_spotify_link(self, title, url):
         panel=self.open_inline_panel(title)
         ttk.Label(panel,text='Spotify bağlantısı',style='Muted.TLabel').pack(anchor='w')
-        value=tk.StringVar(value=url)
-        entry=ttk.Entry(panel,textvariable=value,state='readonly',width=90)
+        # A local StringVar can be garbage-collected after this method exits,
+        # clearing a readonly Entry. Store the URL directly in the widget.
+        entry=ttk.Entry(panel,width=90)
+        entry.insert(0,url)
+        entry.configure(state='readonly')
         entry.pack(fill='x',padx=8,pady=12)
         def copy():
             self.root.clipboard_clear()
