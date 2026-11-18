@@ -97,3 +97,7 @@ Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanm
 ## 18 Kasım 2026 — güncelleme bildirimi test uyumluluğu
 
 Bağımsız `update_ui.install_tk` testleri tam Playlist Studio çalışma alanı oluşturmadan yalnız bir Tk kök penceresi kullanır. Güncelleme bildirimleri, **aynı köke bağlı ve canlı Playlist Studio arayüzü varsa** uygulama içi panele yönlendirilir; ayrı güncelleyici kullanımında önceki Tk bildirim arayüzü korunur. Bu ayrım `tests/test_ui.py` içindeki kök eşleşmesi testiyle güvence altındadır; mevcut `update_tests/test_notifications.py` senaryolarının yeniden çalıştırılması gerekir. Henüz yeni Windows test sonucu doğrulanmadı.
+
+## Tek pencere kullanım kolaylığı — 18 Kasım 2026
+
+Kullanıcının son bildirimine göre önceki tam yerel Windows test paketi başarıyla tamamlandı. Bundan sonra uygulama içi dosya gezgininin tür seçimi (CSV/Excel vb.), tek tıklamayla dosya adı doldurma ve küçük ekranlarda gömülü sayfa Geri/Kapat başlığı düzenlendi. Seçili Excel türüyle `.xlsx` uzantısını doğrulayan yeni arayüz regresyon testi eklendi. **Bu son paketin Windows test sonucu henüz alınmadı.** `main`, yayınlar ve kurulu uygulama değiştirilmiyor.
