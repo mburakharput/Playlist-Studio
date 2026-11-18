@@ -113,3 +113,11 @@ Son kullanıcı bildirimine göre önceki Windows yerel test turu başarılıyd�
 - Uygulama normal şekilde kapatıldığında gömülü iletişim sistemindeki aktif pencere referansı bırakılır; yeni bir çalışma alanının bağlantısı yanlışlıkla koparılmaz.
 - tests/test_ui.py içine çapraz pencere, kapanış bağlantısı ve düğme yerleşimi regresyonları eklendi.
 - Son yerel Windows paketi kullanıcının bildirimine göre bu geliştirmelerden önce başarılıydı. Bu paket henüz Windows üzerinde yeniden test edilmedi. Kurulu uygulama ve gerçek Spotify kayıtları değiştirilmedi.
+
+## Yayın öncesi gezinme ve arayüz temizliği — 18 Kasım 2026
+
+- Kullanıcı geçici panel açıkken başka ana sekmeye geçtiyse yeni panelin açılıp kapanması artık o anda seçili ana sekmeye dönüyor; eski panelin önceki kaynak sekmesine yanlış dönülmüyor.
+- Sekme kapatılırken oluşabilecek boş/geçersiz seçim durumunda gezinme başlığı güncelleyicisi erken çıkıyor.
+- İşlem Merkezi'nde yinelenen ikinci başlık ve mükerrer Escape ataması kaldırıldı; gömülü panelin Geri/Kapat düğmesi ve Escape bağlaması korunuyor.
+- tests/test_ui.py içinde yeni sekmeye dönüş, geçersiz gezinme ve tek başlık davranışları doğrulanıyor.
+- Önceki hedeflenmiş Windows testi kullanıcı bildirimine göre başarılıydı. Bu paketin tam Windows regresyonu henüz çalıştırılmadı; main, yayınlar ve kişisel veriler değiştirilmedi.
