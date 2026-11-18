@@ -716,7 +716,11 @@ class DesktopTests(unittest.TestCase):
                 visit(child)
         visit(panel)
         named={button.cget('text'):button for button in buttons}
-        self.assertEqual(named['Duraklat / Devam et'].grid_info()['row'],0)
+        # refresh_list updates the pause label immediately from queue state.
+        pause=next((button for label,button in named.items()
+                    if label in ('Duraklat / Devam et','Duraklat','Devam et')),None)
+        self.assertIsNotNone(pause)
+        self.assertEqual(pause.grid_info()['row'],0)
         self.assertEqual(named['İptal et'].grid_info()['row'],0)
         self.assertEqual(named['Bekleyenleri temizle'].grid_info()['row'],1)
         self.assertEqual(named['Bekleyenleri temizle'].grid_info()['columnspan'],2)
