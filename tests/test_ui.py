@@ -44,6 +44,18 @@ class DesktopTests(unittest.TestCase):
         a=self.app;a.store.put('label','spotify:track:extra',{'category':'Slow'})
         a.refresh_local();self.assertEqual(a.stat_vars['label'].get(),'1')
 
+    def test_combo_playlist_rejects_stale_display_label(self):
+        a=self.app
+        a.set_playlists([{'id':'a','name':'Alpha'},{'id':'b','name':'Bravo'}])
+        a.import_target.current(1)
+        self.assertEqual(a.combo_playlist(a.import_target)['id'],'b')
+        a.playlists[1]={'id':'b','name':'Renamed Bravo'}
+        with self.assertRaisesRegex(ValueError,'güncel değil'):
+            a.combo_playlist(a.import_target)
+        a.import_target.set('')
+        with self.assertRaisesRegex(ValueError,'Hedef playlist seçin'):
+            a.combo_playlist(a.import_target)
+
     def test_catalog_refresh_preserves_targets_and_sources_by_playlist_id(self):
         a=self.app
         a.set_playlists([{'id':'alpha','name':'Alpha'},
