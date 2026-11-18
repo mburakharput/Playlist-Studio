@@ -15,7 +15,8 @@ def version(value):
 def allowed_url(url):
     try:
         p=urlsplit(url)
-        trusted=(p.scheme=='https' and not p.username and not p.password
+        trusted=(p.scheme=='https' and not p.netloc.endswith(':')
+                 and not p.username and not p.password
                  and p.port in (None,443) and
                  p.hostname in {'api.github.com','github.com',
                                 'release-assets.githubusercontent.com',
