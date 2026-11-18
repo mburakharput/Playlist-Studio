@@ -44,7 +44,7 @@ def _dialog_area(title, message, parent=None):
     area.pack(fill='x', padx=8, pady=8)
     ttk.Label(area, text=title, style='Title.TLabel').pack(anchor='w')
     description=str(message)
-    if len(description)>500 or description.count('\\n')>8:
+    if len(description)>500 or description.count('\n')>8:
         container=ttk.Frame(area)
         container.pack(fill='both', expand=True, pady=(7, 12))
         text=tk.Text(container, height=11, wrap='word', relief='flat')
@@ -211,7 +211,7 @@ class _FileDialog:
                     return
                 if not messagebox.askyesno(
                         'Üzerine yazma onayı',
-                        'Bu dosya zaten var. Üzerine yazılsın mı?\\n'+str(candidate),
+                        'Bu dosya zaten var. Üzerine yazılsın mı?\n'+str(candidate),
                         parent=temporary or area):
                     return
             result[0] = str(candidate)
