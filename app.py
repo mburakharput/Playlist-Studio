@@ -152,7 +152,26 @@ class App(QueueController, PlaylistViewController):
     def refresh(self):
         self.submit('Playlist’ler okunuyor',self.api.playlists,self.set_playlists)
 
+    @staticmethod
+    def validate_playlist_catalog(playlists):
+        """Reject malformed or ambiguous catalogs before storing or displaying."""
+        if not isinstance(playlists,list):
+            raise ValueError('Playlist kataloğu geçerli bir liste değil.')
+        ids=set()
+        for playlist in playlists:
+            if not isinstance(playlist,dict):
+                raise ValueError('Playlist kataloğunda geçersiz kayıt var.')
+            pid=playlist.get('id')
+            name=playlist.get('name')
+            if not isinstance(pid,str) or not pid.strip() or not isinstance(name,str):
+                raise ValueError('Playlist kataloğunda kimlik veya ad eksik.')
+            if pid in ids:
+                raise ValueError('Playlist kataloğunda yinelenen kimlik var: '+pid)
+            ids.add(pid)
+        return playlists
+
     def set_playlists(self, playlists):
+        playlists=self.validate_playlist_catalog(playlists)
         # Save stable Spotify IDs before the widgets are repopulated. Indexes
         # cannot be reused because Spotify may return a different ordering.
         old_playlists=getattr(self,'playlists',[])
