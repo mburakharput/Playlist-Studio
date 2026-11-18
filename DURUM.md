@@ -151,3 +151,7 @@ Kullanıcı Windows testinde 214 testten uygulama arayüzündeki 80 testin aynı
 ## Premium kontrol ve kaydırma rötuşu — 18 Kasım 2026
 
 Kullanıcı örnek veri modundaki Playlist’ler ekranında eski tip açılır listeler, kalın ok düğmeli kaydırma çubukları ve kısa pencerelerde altta taşan parça işlemlerini bildirdi. ui.py ortak TCombobox görünümü (odak, kenarlık, seçili öğe renkleri) düzenlendi; ttk.Scrollbar stilleri ok düğmeleri kaldırılarak inceltildi. app.py tablo kaydırma çubuklarını yalnız içerik taşıyorsa gösterir; Playlist’ler sayfası küçük pencere yüksekliğinde dikey kaydırılabilir. Var olan 90 App metodu ve Spotify iş mantığı korunmuştur. tests/test_ui.py içine iki yeni regresyon testi eklendi. Bu son UI paketi için gerçek Windows testi ve görsel onay beklenmektedir; main, kurulum ve kişisel veriler değiştirilmedi.
+
+## Küçük bildirimler — 18 Kasım 2026
+
+Örnek veri ekranında 'Önce bir playlist seçin.' gibi tek adımlı uyarıların tam bir İşlem sekmesine dönüşerek mevcut çalışma alanını kaplaması giderildi. embedded_dialogs.messagebox.showinfo/showwarning/showerror artık aynı Tk kökünde üst sağda kısa süreli (6,5 saniye), elle kapatılabilen küçük kart oluşturur; yeni sekme veya Toplevel açmaz. Yeni bildirim eskisini değiştirir; aktif sekme ve var olan geçici panel korunur. askyesno, askstring ve dosya seçimleri eski kullanıcı onayı davranışını sürdürür. tests/test_ui.py yeni davranışı ve açık inline paneli kapsar. Windows test sonucu henüz alınmadı; main/release ve kullanıcı verileri değiştirilmedi.
