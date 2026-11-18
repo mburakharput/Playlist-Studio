@@ -93,3 +93,7 @@ Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanm
 - Spotify web bağlantısı açan düğmeler URL'yi içeride gösterip kopyalamayı sağlıyor. Otomatik ayrım raporu ve uzun onay metinleri kaydırılabiliyor.
 - Panel yaşam döngüsü, geri dönüş, tek pencere, onay, dosya açma ve bağlantı gösterimi için ek regresyon testleri yazıldı.
 - **Durum:** Kod geliştirme dalındadır; gerçek Windows görsel ve klavye/erişilebilirlik testleri henüz doğrulanmadı. Gerçek Spotify hesabına veya kurulu uygulamaya yazılmadı. GitHub Actions ve yayın başlatılmadı.
+
+## 18 Kasım 2026 — güncelleme bildirimi test uyumluluğu
+
+Bağımsız `update_ui.install_tk` testleri tam Playlist Studio çalışma alanı oluşturmadan yalnız bir Tk kök penceresi kullanır. Güncelleme bildirimleri, **aynı köke bağlı ve canlı Playlist Studio arayüzü varsa** uygulama içi panele yönlendirilir; ayrı güncelleyici kullanımında önceki Tk bildirim arayüzü korunur. Bu ayrım `tests/test_ui.py` içindeki kök eşleşmesi testiyle güvence altındadır; mevcut `update_tests/test_notifications.py` senaryolarının yeniden çalıştırılması gerekir. Henüz yeni Windows test sonucu doğrulanmadı.
