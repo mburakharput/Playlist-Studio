@@ -15,7 +15,7 @@ from embedded_dialogs import messagebox, simpledialog, filedialog, bind_app, unb
 from storage import Store, TokenVault
 from spotify import Spotify, Control, Cancelled, DEFAULT_CLIENT
 from library import Library, CATEGORIES, artists, unique, compare, duplicate_report, filter_rule, parse_text, read_table, table_rows, write_table, valid_uri
-from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT, section, labeled_control
+from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT, section, labeled_control, scrollable_page
 from organizer import Organizer, PRESETS
 from queue_controller import QueueController
 from inline_panel import InlinePanel
@@ -285,7 +285,7 @@ class App(QueueController, PlaylistViewController):
         ttk.Label(f,text='Değişikliklerden önce yedeklenir. Müziğin ve kararların sende kalır.',style='Muted.TLabel').pack(anchor='w',pady=4)
 
     def build_playlists(self):
-        f=self.tabs['Playlist’ler']
+        f=scrollable_page(self.tabs['Playlist’ler'])
         section(f,'Kütüphane','Playlistlerini bul, filtrele ve tek yerden yönet.',pady=(0,5))
         filters=ttk.Frame(f,style='TFrame',padding=(10,8));filters.pack(fill='x',pady=(0,5))
         fields=ttk.Frame(filters);fields.pack(fill='x')
