@@ -56,6 +56,50 @@ class DesktopTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Hedef playlist seçin'):
             a.combo_playlist(a.import_target)
 
+    def test_catalog_rejects_duplicate_ids_without_changing_saved_catalog(self):
+        a=self.app
+        a.set_playlists([{'id':'existing','name':'Existing'}])
+        with self.assertRaisesRegex(ValueError,'yinelenen kimlik'):
+            a.set_playlists([{'id':'duplicate','name':'First'},
+                             {'id':'duplicate','name':'Second'}])
+        self.assertEqual([p['id'] for p in a.playlists],['existing'])
+        self.assertEqual(a.store.get('catalog','playlists')[0]['id'],'existing')
+
+    def test_catalog_rejects_malformed_records_without_mutating_view(self):
+        a=self.app
+        a.set_playlists([{'id':'existing','name':'Existing'}])
+        invalid=[None,{},[{'id':'x','name':None}],
+                 [{'id':'','name':'Empty'}],[{'id':'x','name':42}],
+                 [{'name':'No ID'}]]
+        for payload in invalid:
+            with self.subTest(payload=repr(payload)):
+                with self.assertRaises(ValueError):
+                    a.set_playlists(payload)
+                self.assertEqual([p['id'] for p in a.playlists],['existing'])
+
+    def test_catalog_accepts_empty_list(self):
+        a=self.app
+        a.set_playlists([{'id':'existing','name':'Existing'}])
+        a.set_playlists([])
+        self.assertEqual(a.playlists,[])
+        self.assertEqual(a.store.get('catalog','playlists'),[])
+
+    def test_logout_hides_spotify_views_but_keeps_local_catalog(self):
+        a=self.app
+        a.set_playlists([{'id':'x','name':'Example'}])
+        a.import_target.current(0)
+        a.transfer_target.current(0)
+        a.compare_sources.selection_set(0)
+        a.loaded_tracks=[track(1,'Demo')]
+        a.render_tracks()
+        a.logout()
+        self.assertEqual(a.playlists,[])
+        self.assertEqual(a.loaded_tracks,[])
+        self.assertEqual(a.import_target.get(),'')
+        self.assertEqual(a.transfer_target.get(),'')
+        self.assertEqual(a.compare_sources.size(),0)
+        self.assertEqual(a.store.get('catalog','playlists')[0]['id'],'x')
+
     def test_catalog_refresh_preserves_targets_and_sources_by_playlist_id(self):
         a=self.app
         a.set_playlists([{'id':'alpha','name':'Alpha'},
