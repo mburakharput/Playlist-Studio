@@ -364,6 +364,38 @@ class DesktopTests(unittest.TestCase):
             submit.call_args.args[1]()
         move.assert_called_once_with('synthetic',0,1,2,['spotify:track:1','spotify:track:2'])
 
+    def test_embedded_panel_opens_inside_main_notebook_and_returns(self):
+        a=self.app
+        original=a.notebook.select()
+        self.assertEqual(len(a.notebook.tabs()),8)
+        panel=a.open_inline_panel('Deneme paneli')
+        self.assertEqual(panel.master,a.notebook)
+        self.assertEqual(a.notebook.select(),str(panel))
+        self.assertEqual(len(a.notebook.tabs()),9)
+        panel.destroy()
+        self.assertEqual(a.notebook.select(),original)
+        self.assertEqual(len(a.notebook.tabs()),8)
+
+    def test_embedded_panel_replaces_existing_without_extra_tabs(self):
+        a=self.app
+        first=a.open_inline_panel('İlk')
+        second=a.open_inline_panel('İkinci')
+        self.assertFalse(first.winfo_exists())
+        self.assertTrue(second.winfo_exists())
+        self.assertEqual(len(a.notebook.tabs()),9)
+        second.destroy()
+        self.assertEqual(len(a.notebook.tabs()),8)
+
+    def test_playlist_note_uses_embedded_panel(self):
+        a=self.app
+        a.set_playlists([{'id':'demo','name':'Demo'}])
+        a.playlist_tree.selection_set('0')
+        a.playlist_note()
+        panel=a._inline_panel
+        self.assertTrue(panel.winfo_exists())
+        self.assertEqual(panel.master,a.notebook)
+        panel.destroy()
+
     def test_operation_center_reuses_window_and_reopens_after_close(self):
         a=self.app
         a.show_queue()
