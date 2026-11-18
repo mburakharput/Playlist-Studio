@@ -36,6 +36,9 @@ class PackagingIsolationTests(unittest.TestCase):
         self.assertNotIn("setup.iss", script)
         self.assertNotIn("ISCC", helper)
         self.assertNotIn("setup.iss", helper)
+        self.assertIn("smoke_frozen(bundle, value, scratch)", helper)
+        self.assertLess(helper.index("smoke_frozen(bundle, value, scratch)"),
+                        helper.index("shutil.rmtree(destination)"))
         self.assertEqual(descriptor["executable"], "PlaylistStudio.exe")
         self.assertFalse(descriptor["installer"])
 
