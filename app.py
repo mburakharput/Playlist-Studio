@@ -506,8 +506,18 @@ class App(QueueController, PlaylistViewController):
         tree=self.tree(w,[('name','Kayıt',420),('date','Tarih (UTC)',220)])
         self.fill(tree,[(v.get('name') or v.get('playlist',{}).get('name') or k,d[:19]) for k,v,d in records])
         def choose():
-            s=tree.selection()
-            if s:callback(records[int(s[0])][1]);w.destroy()
+            selected=tree.selection()
+            if len(selected)!=1:
+                raise ValueError('Açmak için yalnızca bir kayıt seçin.')
+            try:
+                index=int(selected[0])
+                if not 0<=index<len(records):
+                    raise ValueError
+            except (ValueError,TypeError):
+                raise ValueError('Kayıt seçimi güncel değil. Listeyi yeniden açın.') from None
+            callback(records[index][1])
+            if w.winfo_exists():
+                w.destroy()
         ttk.Button(w,text='Aç',command=lambda:self.safe(choose)).pack(pady=10)
 
     def open_workspace(self):
