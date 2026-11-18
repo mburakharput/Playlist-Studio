@@ -155,3 +155,7 @@ Kullanıcı örnek veri modundaki Playlist’ler ekranında eski tip açılır l
 ## Küçük bildirimler — 18 Kasım 2026
 
 Örnek veri ekranında 'Önce bir playlist seçin.' gibi tek adımlı uyarıların tam bir İşlem sekmesine dönüşerek mevcut çalışma alanını kaplaması giderildi. embedded_dialogs.messagebox.showinfo/showwarning/showerror artık aynı Tk kökünde üst sağda kısa süreli (6,5 saniye), elle kapatılabilen küçük kart oluşturur; yeni sekme veya Toplevel açmaz. Yeni bildirim eskisini değiştirir; aktif sekme ve var olan geçici panel korunur. askyesno, askstring ve dosya seçimleri eski kullanıcı onayı davranışını sürdürür. tests/test_ui.py yeni davranışı ve açık inline paneli kapsar. Windows test sonucu henüz alınmadı; main/release ve kullanıcı verileri değiştirilmedi.
+
+## Menü çubuğu ve kompakt alt kontrol grubu — 18 Kasım 2026
+
+Klasik Tk `Güncellemeler` menüsü ve üstteki beyaz şerit kaldırıldı. Güncelleme kontrolü / yeni sürümü indirme ve doğrulama eylemi yalnız Ayarlar > Güncellemeler içindeki aynı dinamik `update_button` üzerinden yürütülüyor. Arka plan sürüm denetimi, kullanıcı bildirimi, installer dosyası doğrulaması, kurulum devri ve kapatma onayı korunuyor. Alttaki İşlem Merkezi, Yenile, Duraklat/Devam ve İptal düğmeleri geniş alana yayılmak yerine tek kompakt sağ grupta eş boyutlu stil ile yerleştirildi; durum solda kaldı. tests/test_ui.py ve update_tests/test_notifications.py menüsüz güncelleme ve alt çubuk düzeni için yenilendi. Windows testlerinin bu turdaki sonucu henüz alınmadı; main / release ve kurulu uygulama değiştirilmedi.
