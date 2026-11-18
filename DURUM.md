@@ -133,3 +133,13 @@ Son kullanıcı raporunda önceki tam Windows test paketi başarılıydı. Bu tu
 - Karşılaştır: kaynak seçimi kartı, kaynak sayacı, işlem türü etiketi ve sonuç açıklaması eklendi. Sayaç katalog yenilemesinde de güncellenir.
 - Ana Sayfa: özet ve çalışma alanı bölümleri ortak stile getirildi; bağlantı aktifken ikinci devre dışı Spotify düğmesi gizlenir, oturum kapatılınca geri gelir.
 - tests/test_ui.py içine üç yeni işlevsel arayüz regresyonu eklendi. Bu premium paket Windows ortamında henüz test edilmedi; CI/kurulum/yayın yapılmadı. Kalan menüler sonraki tasarım paketinin kapsamındadır.
+
+## Premium arayüz — kalan beş menü (18 Kasım 2026)
+
+- İçe Aktar: kaynak yükleme, hedef playlist, eşleştirme işlemleri ve sonuç filtreleri birbirinden ayrıldı; alanlar kalıcı başlıklar taşıyor.
+- Hareketli / Slow: tarama profili, kişisel etiketler, şarkı tablosu ve hedef playlist aktarımı ayrı bölümlerde düzenlendi.
+- Geçmiş ve Yedek: işlem geçmişi ve kurtarma yedekleri ortak bölüm başlığı ve açıklamalarıyla ayrıldı; geri alma korumaları değişmedi.
+- Kurallar: kaynak seçimi, altı alanlı kural oluşturma formu (iki satır), kayıtlı kurallar ve önizleme sonuçları ayrıldı.
+- Ayarlar: Spotify bağlantısı, güncelleme ve gizlilik bölümleri ortak tasarım sistemiyle gruplandı. Client ID ve oturum butonları korunuyor.
+- tests/test_ui.py içine 3 yeni regresyon testi eklendi: beş sayfadaki mevcut denetimler, altı kural alanı ve içe aktarma arama bağları.
+- Bu görsel düzenleme paketi henüz gerçek Windows testinden geçmedi. main/release ve kişisel veriler değişmedi.
