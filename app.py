@@ -485,632 +485,189 @@ class App(QueueController, PlaylistViewController):
         ttk.Button(w,text='Kaydet',command=lambda:self.safe(save)).pack(pady=12)
 
     def build_import(self):
-        f=self.tabs['İçe Aktar'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Dosya aç',self.import_file),('Metin yapıştır',self.paste_text),('Çalışmayı kaydet',self.save_workspace),('Kayıtlı çalışmayı aç',self.open_workspace)])
-        self.import_target=ttk.Combobox(f,state='readonly',width=85);self.import_target.pack(anchor='w',pady=6)
-        bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Karşılaştır / Devam et',self.scan_workspace),('Görünenleri seç',lambda:self.select_results(True)),('Seçimleri kaldır',lambda:self.select_results(False)),('Alternatifler',self.alternatives),('Seçilenleri ekle',self.add_results),('Sonuçları aktar',self.export_results)])
-        filters=ttk.Frame(f);filters.pack(fill='x',pady=5);ttk.Label(filters,text='Sonuç filtresi:').pack(side='left')
+        f=self.tabs['İçe Aktar']
+        section(f,'Listeyi içe aktar',
+                'CSV, TSV, Excel, şarkı bağlantıları veya sanatçı - şarkı satırlarıyla başla.',
+                pady=(0,5))
+        bar=ttk.Frame(f);bar.pack(fill='x',pady=(0,7))
+        self.buttons(bar,[('Dosya aç',self.import_file),('Metin yapıştır',self.paste_text),
+                          ('Çalışmayı kaydet',self.save_workspace),
+                          ('Kayıtlı çalışmayı aç',self.open_workspace)])
+        target=ttk.Frame(f);target.pack(fill='x',pady=(0,4))
+        self.import_target=labeled_control(target,'HEDEF PLAYLIST',
+            lambda parent:ttk.Combobox(parent,state='readonly',width=80),expand=True)
+        section(f,'Eşleştirme ve sonuçlar',
+                'Önce karşılaştırmayı çalıştır; sonuçları inceleyip istediğin parçaları ekle.',
+                pady=(4,3))
+        bar=ttk.Frame(f);bar.pack(fill='x',pady=(0,3))
+        self.buttons(bar,[('Karşılaştır / Devam et',self.scan_workspace),
+                          ('Görünenleri seç',lambda:self.select_results(True)),
+                          ('Seçimleri kaldır',lambda:self.select_results(False)),
+                          ('Alternatifler',self.alternatives),
+                          ('Seçilenleri ekle',self.add_results),
+                          ('Sonuçları aktar',self.export_results)])
+        filters=ttk.Frame(f);filters.pack(fill='x',pady=(0,4))
         self.result_query=tk.StringVar();self.result_status=tk.StringVar(value='Tümü')
-        ttk.Entry(filters,textvariable=self.result_query,width=28).pack(side='left',padx=5)
-        combo=ttk.Combobox(filters,textvariable=self.result_status,state='readonly',width=18,values=['Tümü','Güçlü eşleşme','Kontrol et','Bulunamadı','Zaten var','Manuel seçildi']);combo.pack(side='left',padx=4)
-        combo.bind('<<ComboboxSelected>>',lambda e:self.render_results());self.result_query.trace_add('write',lambda *a:self.render_results())
-        self.result_summary=tk.StringVar(value='Bir dosya veya metin yükleyin.');ttk.Label(f,textvariable=self.result_summary).pack(anchor='w')
-        self.result_tree=self.tree(f,[('selected','Ekle',70),('source','Aranan',210),('artist','Spotify sanatçı',180),('name','Spotify şarkı',220),('album','Albüm / süre',220),('status','Durum',140),('reason','Açıklama',350)])
+        labeled_control(filters,'SONUÇLARDA ARA',
+            lambda parent:ttk.Entry(parent,textvariable=self.result_query,width=28),expand=True)
+        combo=labeled_control(filters,'DURUM FİLTRESİ',
+            lambda parent:ttk.Combobox(parent,textvariable=self.result_status,state='readonly',
+                width=20,values=['Tümü','Güçlü eşleşme','Kontrol et','Bulunamadı',
+                                 'Zaten var','Manuel seçildi']))
+        combo.bind('<<ComboboxSelected>>',lambda e:self.render_results())
+        self.result_query.trace_add('write',lambda *a:self.render_results())
+        self.result_summary=tk.StringVar(value='Bir dosya veya metin yükleyin.')
+        ttk.Label(f,textvariable=self.result_summary,style='Muted.TLabel').pack(anchor='w',pady=(0,4))
+        self.result_tree=self.tree(f,[('selected','Ekle',70),('source','Aranan',210),
+            ('artist','Spotify sanatçı',180),('name','Spotify şarkı',220),
+            ('album','Albüm / süre',220),('status','Durum',140),('reason','Açıklama',350)])
         self.result_tree.bind('<Double-1>',lambda e:self.safe(self.toggle_result))
 
-    def new_workspace(self, inputs):
-        if self.active or not self.jobs.empty():raise ValueError('Yeni liste açmadan önce işlemleri tamamlayın.')
-        self.workspace={'id':uuid.uuid4().hex,'name':'Yeni çalışma','inputs':inputs,'results':[],'playlist_id':None}
-        self.results=self.workspace['results'];self.store.put('workspace',self.workspace['id'],self.workspace);self.render_results()
-        self.notebook.select(self.tabs['İçe Aktar'])
-
-    def import_file(self):
-        path=filedialog.askopenfilename(filetypes=[('Liste','*.csv *.tsv *.txt *.xlsx')])
-        if not path:return
-        if Path(path).suffix.lower()=='.txt':
-            inputs,bad=parse_text(Path(path).read_text(encoding='utf-8-sig'));self.accept_import(inputs,bad);return
-        table=read_table(path)
-        if not table:raise ValueError('Dosya boş.')
-        w=self.open_inline_panel('Sütun eşleme ve önizleme')
-        headers=[str(v) or 'Sütun %s'%(i+1) for i,v in enumerate(table[0])];choices=['%s · %s'%(i+1,h) for i,h in enumerate(headers)]
-        boxes=[]
-        for title,aliases in [('Sanatçı',('artist','sanat','artist name')),('Şarkı',('title','track','sarki','şarkı')),('Spotify URI (isteğe bağlı)',('uri','spotify_uri'))]:
-            ttk.Label(w,text=title).pack(anchor='w',padx=12);cb=ttk.Combobox(w,values=['Yok']+choices,state='readonly',width=60);cb.current(0)
-            for i,h in enumerate(headers):
-                if any(a in h.casefold() for a in aliases):cb.current(i+1);break
-            cb.pack(padx=12,pady=5);boxes.append(cb)
-        preview=tk.Text(w,height=8);preview.pack(fill='both',expand=True,padx=12);preview.insert('1.0','\n'.join(' | '.join(map(str,r)) for r in table[:6]));preview.configure(state='disabled')
-        def use():
-            columns=[b.current()-1 if b.current()>0 else None for b in boxes]
-            inputs,bad=table_rows(table,*columns)
-            if self.accept_import(inputs,bad) and w.winfo_exists():
-                w.destroy()
-        ttk.Button(w,text='İçe aktar',command=lambda:self.safe(use)).pack(pady=10)
-
-    def accept_import(self, inputs, bad):
-        if not inputs:raise ValueError('Geçerli sanatçı/şarkı veya Spotify URI satırı yok.')
-        if bad and not messagebox.askyesno('Hatalı satırlar','%s geçerli kayıt. Atlanacak satırlar: %s. Devam edilsin mi?'%(len(inputs),', '.join(map(str,bad[:30])))):
-            return False
-        self.new_workspace(inputs)
-        return True
-
-    def paste_text(self):
-        w=self.open_inline_panel('Liste yapıştır')
-        ttk.Label(w,text='Sanatçı - Şarkı satırları veya Spotify şarkı bağlantıları').pack(pady=8)
-        text=tk.Text(w);text.pack(fill='both',expand=True,padx=10)
-        def use():
-            if self.accept_import(*parse_text(text.get('1.0','end'))) and w.winfo_exists():
-                w.destroy()
-        ttk.Button(w,text='Listeyi al',command=lambda:self.safe(use)).pack(pady=10)
-
-    def save_workspace(self):
-        if self.active:raise ValueError('İşlem tamamlanınca çalışmayı adlandırabilirsiniz; tarama otomatik kaydediliyor.')
-        if not self.workspace:raise ValueError('Önce bir çalışma açın.')
-        name=simpledialog.askstring('Çalışma','Çalışmanın adı:',initialvalue=self.workspace['name'])
-        if name:self.workspace['name']=name;self.store.put('workspace',self.workspace['id'],self.workspace);self.refresh_local()
-
-    def choose_record(self, kind, title, callback):
-        records=self.store.list(kind)
-        if not records:raise ValueError('Kayıt yok.')
-        w=self.open_inline_panel(title)
-        ttk.Label(w,text='%s kayıt bulundu. Açmak için seçip Enter veya çift tıklayın.'%len(records),
-                  style='Muted.TLabel').pack(anchor='w',pady=(0,5))
-        tree=self.tree(w,[('name','Kayıt',420),('date','Tarih (UTC)',220)])
-        tree.configure(selectmode='browse')
-        self.fill(tree,[(v.get('name') or v.get('playlist',{}).get('name') or k,d[:19]) for k,v,d in records])
-        def choose():
-            selected=tree.selection()
-            if len(selected)!=1:
-                raise ValueError('Açmak için yalnızca bir kayıt seçin.')
-            try:
-                index=int(selected[0])
-                if not 0<=index<len(records):
-                    raise ValueError
-            except (ValueError,TypeError):
-                raise ValueError('Kayıt seçimi güncel değil. Listeyi yeniden açın.') from None
-            callback(records[index][1])
-            if w.winfo_exists():
-                w.destroy()
-        tree.bind('<Double-1>',lambda event:self.safe(choose))
-        tree.bind('<Return>',lambda event:self.safe(choose))
-        ttk.Button(w,text='Aç',command=lambda:self.safe(choose)).pack(pady=10)
-
-    def open_workspace(self):
-        if self.active:raise ValueError('Önce devam eden işi tamamlayın.')
-        def load(value):
-            self.workspace=value;self.results=value['results'];self.render_results()
-            i=next((i for i,p in enumerate(self.playlists) if p['id']==value.get('playlist_id')),None)
-            if i is not None:self.import_target.current(i)
-            else:self.import_target.set('')
-        self.choose_record('workspace','Kayıtlı çalışmalar',load)
-
-    def scan_workspace(self):
-        if self.active or not self.jobs.empty():raise ValueError('Tarama öncesi devam eden işi tamamlayın.')
-        if not self.workspace:raise ValueError('Liste yükleyin.')
-        p=self.combo_playlist(self.import_target)
-        if self.workspace.get('playlist_id')!=p['id']:
-            self.workspace['results']=[];self.results=self.workspace['results'];self.workspace['playlist_id']=p['id']
-        work=self.workspace
-        def progress(n,total):self.post(lambda:self.status.set('Eşleştiriliyor: %s/%s'%(n,total)))
-        self.submit('Eşleştirme',lambda:self.lib.scan(work,progress),lambda value:self.reload_current_workspace())
-
-    def reload_current_workspace(self):
-        if self.workspace:
-            self.workspace=self.store.get('workspace',self.workspace['id'],self.workspace);self.results=self.workspace['results'];self.render_results()
-
-    def render_results(self):
-        q=self.result_query.get().casefold();status=self.result_status.get();self.visible_results=[];rows=[]
-        for i,r in enumerate(self.results):
-            t=r['track'];s=r['source'];text=s.get('artist','')+' — '+s.get('title','')
-            values=('✓' if r.get('selected') else '',text,artists(t),t.get('name',''),(t.get('album') or {}).get('name','')+' '+self.duration(t),r['status'],r['reason'])
-            if status!='Tümü' and status!=r['status']:continue
-            if q and q not in ' '.join(values).casefold():continue
-            self.visible_results.append(i);rows.append(values)
-        self.fill(self.result_tree,rows)
-        self.result_summary.set('Sonuç: %s · Seçili: %s · Görünen: %s'%(len(self.results),sum(bool(r.get('selected')) for r in self.results),len(rows)))
-
-    def persist_results(self):
-        if self.workspace:self.store.put('workspace',self.workspace['id'],self.workspace)
-        self.render_results()
-
-    def select_results(self, selected):
-        if self.active:raise ValueError('İşlem tamamlanınca seçim yapın.')
-        for i in self.visible_results:
-            if self.results[i]['track'].get('uri') and self.results[i]['status']!='Zaten var':self.results[i]['selected']=selected
-        self.persist_results()
-
-    def toggle_result(self):
-        if self.active:return
-        selected=self.result_tree.selection()
-        if not selected:return
-        r=self.results[self.visible_results[int(selected[0])]]
-        if r['track'].get('uri') and r['status']!='Zaten var':r['selected']=not r.get('selected');self.persist_results()
-
-    def alternatives(self):
-        if self.active:raise ValueError('Önce devam eden işi tamamlayın.')
-        selection=self.result_tree.selection()
-        if not selection:raise ValueError('Bir sonuç seçin.')
-        index=self.visible_results[int(selection[0])];work_id=self.workspace['id'];source=dict(self.results[index]['source'])
-        def show(candidates):
-            w=self.open_inline_panel('Alternatif kayıtlar')
-            tree=self.tree(w,[('name','Şarkı',260),('artist','Sanatçı',220),('album','Albüm',250),('duration','Süre',80)])
-            self.fill(tree,[(t.get('name',''),artists(t),(t.get('album') or {}).get('name',''),self.duration(t)) for t in candidates])
-            def choose():
-                if self.active or not self.workspace or self.workspace['id']!=work_id:raise ValueError('Çalışma değişti veya işlem sürüyor.')
-                s=tree.selection()
-                if not s:return
-                track=candidates[int(s[0])];r=self.results[index]
-                if r['source']!=source:raise ValueError('Satır değişti.')
-                r.update(track=track,score=100,status='Manuel seçildi',selected=True,reason='Sizin seçiminiz; sonraki taramalarda hatırlanır')
-                self.lib.remember(source,track);self.persist_results();w.destroy()
-            ttk.Button(w,text='Bu kaydı seç ve hatırla',command=lambda:self.safe(choose)).pack(pady=10)
-        self.submit('Alternatifler',lambda:self.api.search(source['artist'],source['title']),show)
-
-    def add_results(self):
-        if not self.workspace:raise ValueError('Çalışma açın.')
-        p=self.combo_playlist(self.import_target)
-        if p['id']!=self.workspace.get('playlist_id'):raise ValueError('Hedef değişti. Önce yeniden karşılaştırın.')
-        tracks=[r['track'] for r in self.results if r.get('selected')]
-        if not tracks:raise ValueError('Seçili parça yok.')
-        if not self.confirm_transfer(p,tracks):return
-        work_id=self.workspace['id']
-        def run():
-            result=self.lib.add(p['id'],tracks)
-            work=self.store.get('workspace',work_id);present={t['uri'] for t in tracks}
-            for r in work['results']:
-                if r['track'].get('uri') in present:r.update(status='Zaten var',selected=False)
-            self.store.put('workspace',work_id,work);return result
-        self.submit('Seçilenleri ekle',run,lambda _:self.reload_current_workspace())
-
-    def export_tracks(self, tracks):
-        if not tracks:raise ValueError('Dışa aktarılacak parça yok.')
-        path=filedialog.asksaveasfilename(defaultextension='.csv',filetypes=[('CSV','*.csv'),('Excel','*.xlsx'),('TSV','*.tsv')])
-        if path:write_table(path,['title','artist','album','duration_ms','spotify_uri','category','tags','note'],[(t.get('name',''),artists(t),(t.get('album') or {}).get('name',''),t.get('duration_ms',0),t.get('uri',''),self.lib.label(t.get('uri',''))['category'],self.lib.label(t.get('uri','')).get('tags',''),self.lib.label(t.get('uri','')).get('note','')) for t in tracks])
-
-    def export_results(self):
-        path=filedialog.asksaveasfilename(defaultextension='.csv',filetypes=[('CSV','*.csv'),('Excel','*.xlsx')])
-        if path:write_table(path,['artist','title','spotify_artist','spotify_title','status','reason','spotify_uri'],[(r['source'].get('artist',''),r['source'].get('title',''),artists(r['track']),r['track'].get('name',''),r['status'],r['reason'],r['track'].get('uri','')) for r in self.results])
-
-    def build_compare(self):
-        f=self.tabs['Karşılaştır']
-        section(f,'Kaynak listeler','En az iki playlist seç. Ctrl veya Shift ile çoklu seçim yapabilirsin.',
-                pady=(0,7))
-        sources=ttk.Frame(f,style='Card.TFrame',padding=(13,10))
-        sources.pack(fill='x',pady=(0,9))
-        ttk.Label(sources,text='KARŞILAŞTIRILACAK PLAYLISTLER',
-                  style='CardTitle.TLabel').pack(anchor='w',pady=(0,7))
-        self.compare_sources=tk.Listbox(sources,selectmode='extended',height=7,
-                                        exportselection=False)
-        self.compare_sources.pack(fill='x',pady=(0,5))
-        self.compare_selection_text=tk.StringVar(value='Kaynak seçilmedi · En az 2 playlist gerekli')
-        ttk.Label(sources,textvariable=self.compare_selection_text,
-                  style='Card.TLabel').pack(anchor='w')
-        self.compare_sources.bind('<<ListboxSelect>>',lambda e:self.update_compare_selection_text())
-        toolbar=ttk.Frame(f);toolbar.pack(fill='x',pady=(1,8))
-        self.compare_mode=tk.StringVar(value='Birleşim')
-        labeled_control(toolbar,'İŞLEM TÜRÜ',lambda parent:ttk.Combobox(
-            parent,textvariable=self.compare_mode,values=['Birleşim','Ortak','Fark'],
-            state='readonly',width=19))
-        actions=ttk.Frame(f);actions.pack(fill='x',pady=(0,6))
-        self.buttons(actions,[('Hesapla',self.compare_lists),
-                              ('Sonucu yeni liste yap',lambda:self.new_result_playlist(self.comparison_tracks)),
-                              ('Dışa aktar',lambda:self.export_tracks(self.comparison_tracks))])
-        section(f,'Karşılaştırma sonucu',
-                'Birleşim: tüm benzersiz parçalar · Ortak: her listede olanlar · Fark: ilk listenin diğerlerinden farkı.',
-                pady=(2,4))
-        self.comparison_tracks=[]
-        self.comparison_tree=self.tree(f,[('name','Şarkı',350),
-                                          ('artist','Sanatçı',260),('album','Albüm',300)])
-
-    def update_compare_selection_text(self):
-        count=len(self.compare_sources.curselection())
-        self.compare_selection_text.set(
-            '%s kaynak seçildi · %s'%(count,'Karşılaştırmaya hazır' if count>=2
-                                      else 'En az 2 playlist seçin'))
-
-
-    def compare_lists(self):
-        indices=self.compare_sources.curselection()
-        if len(indices)<2:raise ValueError('En az iki liste seçin (Ctrl ile çoklu seçim).')
-        ids=[self.playlists[i]['id'] for i in indices];mode=self.compare_mode.get()
-        def done(tracks):
-            self.comparison_tracks=tracks;self.fill(self.comparison_tree,[(t.get('name',''),artists(t),(t.get('album') or {}).get('name','')) for t in tracks])
-        self.submit('Listeleri karşılaştır',lambda:compare([self.api.tracks(pid) for pid in ids],mode),done)
-
-    def new_result_playlist(self, tracks):
-        tracks=list(tracks)
-        if not tracks:raise ValueError('Önce sonuç oluşturun.')
-        name=simpledialog.askstring('Yeni playlist','%s benzersiz parça için yeni liste adı:'%len(unique(tracks)))
-        if not name:return
-        def run():
-            target=self.api.create(name);self.lib.add(target['id'],tracks);return target
-        self.submit('Sonuçtan playlist oluştur',run,lambda _:self.refresh())
-
     def build_categories(self):
-        f=self.tabs['Hareketli / Slow'];ttk.Label(f,text='Otomatik ayrımı inceleyin; uygun listeyi seçin veya isteğe bağlı yeni liste oluşturun. Veri alınamayan parçalar Belirsiz kalır.').pack(anchor='w')
-        auto=ttk.Frame(f);auto.pack(fill='x');self.automatic_preset=tk.StringVar(value='Dengeli')
-        ttk.Combobox(auto,textvariable=self.automatic_preset,values=list(PRESETS),state='readonly',width=17).pack(side='left',padx=(0,6))
-        self.buttons(auto,[('Listeyi otomatik tara',self.automatic_scan),('Son taramayı aç',self.open_automatic_report)])
-        bar=ttk.Frame(f);bar.pack(fill='x');self.category=tk.StringVar(value='Hareketli')
-        ttk.Combobox(bar,textvariable=self.category,values=CATEGORIES,state='readonly',width=15).pack(side='left')
-        self.buttons(bar,[('Seçilenleri etiketle',self.label_selected),('Etiket / not',self.track_note),('Uyumsuzları göster',lambda:self.render_categories(True)),('Tümünü göster',self.render_categories),('Tekrarları incele',self.show_duplicates),('Etiketleri aktar',self.export_labels),('Etiket dosyası aç',self.import_labels)])
-        self.category_summary=tk.StringVar();ttk.Label(f,textvariable=self.category_summary).pack(anchor='w',pady=6)
-        self.category_tree=self.tree(f,[('name','Şarkı',300),('artist','Sanatçı',230),('category','Kategori',130),('tags','Etiketler',180),('note','Not',250)])
-        bar=ttk.Frame(f);bar.pack(fill='x');self.transfer_target=ttk.Combobox(bar,state='readonly',width=58);self.transfer_target.pack(side='left',padx=4)
-        self.buttons(bar,[('Seçilenleri kopyala',lambda:self.transfer(False)),('Seçilenleri taşı',lambda:self.transfer(True)),('Tekrarsız yeni liste',lambda:self.new_result_playlist(unique(self.loaded_tracks)))])
-
-    def render_categories(self, conflicts=False):
-        tracks=self.lib.conflicts(self.loaded_pid,self.loaded_tracks) if conflicts and self.loaded_pid else self.loaded_tracks
-        self.category_view=list(tracks)
-        self.fill(self.category_tree,[(t.get('name',''),artists(t),self.lib.label(t.get('uri',''))['category'],self.lib.label(t.get('uri','')).get('tags',''),self.lib.label(t.get('uri','')).get('note','')) for t in tracks])
-        expected=self.lib.expected(self.loaded_pid) if self.loaded_pid else 'Belirsiz'
-        name=next((p['name'] for p in self.playlists if p['id']==self.loaded_pid),'Seçilmedi')
-        self.category_summary.set('Açık liste: %s · Beklenen: %s · Görünen parça: %s'%(name,expected,len(tracks)))
-
-    def selected_category_tracks(self):
-        tracks=[self.category_view[int(i)] for i in self.category_tree.selection()]
-        if not tracks:raise ValueError('Önce parça seçin (Ctrl+A tümünü seçer).')
-        return tracks
-
-    def label_selected(self):
-        for t in self.selected_category_tracks():
-            uri=t.get('uri')
-            if not uri:continue
-            label=self.lib.label(uri);label['category']=self.category.get();label['source']='manual';self.store.put('label',uri,label)
-        self.render_categories();self.render_tracks();self.refresh_local()
-
-    def automatic_scan(self):
-        if self.active or not self.jobs.empty():raise ValueError('Önce devam eden işi tamamlayın.')
-        selection=self.playlist_tree.selection()
-        pid=self.selected_playlist()['id'] if selection else self.loaded_pid
-        if not pid:raise ValueError('Playlist’ler bölümünden taranacak listeyi seçin veya parçalarını açın.')
-        preset=self.automatic_preset.get()
-        def progress(n,total):self.post(lambda:self.status.set('Otomatik ayrım: %s/%s'%(n,total)))
-        self.submit('Hareketli / Slow otomatik tarama',lambda:self.organizer.scan(pid,preset,progress),self.show_automatic_report)
-
-    def open_automatic_report(self):
-        self.choose_record('organizer-report','Kayıtlı otomatik taramalar',self.show_automatic_report)
-
-    def show_automatic_report(self,report):
-        if report.get('account')!=self.store.account:raise ValueError('Bu rapor başka hesaba ait.')
-        w=self.open_inline_panel('Otomatik ayrım · İncele ve hedef seç')
-        canvas=tk.Canvas(w,highlightthickness=0,bg=SURFACE)
-        scroll=ttk.Scrollbar(w,orient='vertical',command=canvas.yview)
-        canvas.configure(yscrollcommand=scroll.set)
-        canvas.pack(side='left',fill='both',expand=True)
-        scroll.pack(side='right',fill='y')
-        content=ttk.Frame(canvas,padding=16)
-        content_window=canvas.create_window((0,0),window=content,anchor='nw')
-        content.bind('<Configure>',lambda event:canvas.configure(scrollregion=canvas.bbox('all')))
-        canvas.bind('<Configure>',lambda event:canvas.itemconfigure(content_window,width=event.width))
-        name=next((p['name'] for p in self.playlists if p['id']==report['source']),'Kaynak playlist')
-        ttk.Label(content,text=name,font=('Segoe UI',18,'bold')).pack(anchor='w')
-        counts={c:sum(r['category']==c for r in report['rows']) for c in CATEGORIES}
-        ttk.Label(content,text=' · '.join('%s: %s'%(c,counts[c]) for c in CATEGORIES)+' · '+report['status'],style='Muted.TLabel').pack(anchor='w',pady=6)
-        notice=report.get('notice') or 'Tempo, enerji ve dans edilebilirliğe dayanan öneriler. Kişisel etiketleriniz önceliklidir; sonuçları kontrol edin.'
-        ttk.Label(content,text=notice,wraplength=1050).pack(anchor='w',pady=5)
-        table=self.tree(content,[('name','Şarkı',230),('artist','Sanatçı',180),('category','Önerilen grup',120),('strength','Dayanak',130),('reason','Açıklama',420)])
-        def render():self.fill(table,[(r['track'].get('name',''),artists(r['track']),r['category'],r['strength'],r['reason']) for r in report['rows']])
-        render()
-        controls=ttk.Frame(content);controls.pack(fill='x');manual=tk.StringVar(value='Slow')
-        ttk.Combobox(controls,textvariable=manual,values=CATEGORIES,state='readonly',width=14).pack(side='left')
-        def correct():
-            if self.active:raise ValueError('Devam eden işi bekleyin.')
-            if report.get('account')!=self.store.account:raise ValueError('Tarama hesabı değişti.')
-            for i in table.selection():report['rows'][int(i)].update(category=manual.get(),manual=True,strength='Sizin seçiminiz',reason='Bu taramada düzelttiğiniz tercih')
-            self.store.put('organizer-report',report['id'],report);render();refresh_targets()
-        def save():
-            if self.active:raise ValueError('Devam eden işi bekleyin.')
-            rows=[report['rows'][int(i)] for i in table.selection()]
-            if not rows:raise ValueError('Kaydedilecek satırları seçin. Ctrl+A tümünü seçer.')
-            self.organizer.save_labels(report,rows);self.render_categories();self.render_tracks();self.refresh_local()
-            messagebox.showinfo('Etiketler','Seçilen, sınıflandırılmış parçaların etiketleri kaydedildi.',parent=w)
-        self.buttons(controls,[('Seçilenleri düzelt',correct),('Seçilen etiketleri kaydet',save)])
-        ttk.Separator(content).pack(fill='x',pady=12)
-        ttk.Label(content,text='Grubu uygun listeye aktar',font=('Segoe UI',14,'bold')).pack(anchor='w')
-        targetbar=ttk.Frame(content);targetbar.pack(fill='x',pady=7)
-        group=tk.StringVar(value='Hareketli');groupbox=ttk.Combobox(targetbar,textvariable=group,values=['Hareketli','Slow','Arada'],state='readonly',width=15);groupbox.pack(side='left',padx=(0,8))
-        targetbox=ttk.Combobox(targetbar,state='readonly',width=60);targetbox.pack(side='left',fill='x',expand=True)
-        reason=tk.StringVar();ttk.Label(content,textvariable=reason,style='Muted.TLabel',wraplength=1060).pack(anchor='w',pady=4)
-        new_name=tk.StringVar(value=name+' · Hareketli');namebar=ttk.Frame(content);namebar.pack(fill='x',pady=4)
-        ttk.Label(namebar,text='Yeni liste adı:').pack(side='left',padx=(0,8));nameentry=ttk.Entry(namebar,textvariable=new_name,width=65);nameentry.pack(side='left',fill='x',expand=True)
-        move=tk.BooleanVar(value=False);ttk.Checkbutton(content,text='Kaynak listeden de çıkar (taşı). Kapalıysa yalnızca kopyalar.',variable=move).pack(anchor='w',pady=8)
-        targets=[]
-        def target_changed(event=None):
-            i=targetbox.current();existing=0<=i<len(targets)
-            nameentry.configure(state='disabled' if existing else 'normal')
-            reason.set(targets[i]['reason'] if existing else 'Uygun bir mevcut liste seçilmedi. Yeni özel playlist yalnızca Uygula ve onay adımından sonra oluşturulur.')
-        def refresh_targets(event=None):
-            nonlocal targets
-            targets=self.organizer.recommendations(report,group.get(),self.playlists)
-            targetbox.configure(values=[r['playlist']['name']+' · önerilen' for r in targets]+['+ Yeni özel playlist oluştur'])
-            targetbox.current(0);new_name.set(name+' · '+group.get());target_changed()
-        groupbox.bind('<<ComboboxSelected>>',refresh_targets);targetbox.bind('<<ComboboxSelected>>',target_changed)
-        refresh_targets()
-        def apply():
-            if self.active or not self.jobs.empty():raise ValueError('Önce devam eden işi tamamlayın.')
-            category=group.get();rows=[r for r in report['rows'] if r['category']==category]
-            if not rows:raise ValueError('Bu grupta sınıflandırılmış parça yok. Belirsiz parçalar otomatik aktarılmaz.')
-            index=targetbox.current();target=targets[index]['playlist']['id'] if 0<=index<len(targets) else None
-            title=targets[index]['playlist']['name'] if target else new_name.get().strip()
-            if not title:raise ValueError('Yeni liste adını girin.')
-            moving=move.get()
-            description=('Mevcut liste: ' if target else 'Yeni özel liste: ')+title+'\n%s grubundan %s parça.\n'%(category,len(rows))
-            description+='Önce hedefe eklenecek, sonra kaynak URI’lerinin tüm kopyaları çıkarılacak.' if moving else 'Kaynak listedeki parçalar korunacak.'
-            if not messagebox.askyesno('Aktarım önizlemesi',description,parent=w):return
-            apply_button.configure(state='disabled')
-            def run():
-                try:return self.organizer.accept_group(report,category,target,title if not target else None,moving)
-                finally:self.post(lambda:apply_button.configure(state='normal') if w.winfo_exists() else None)
-            def done(result):
-                if moving and self.loaded_pid==report['source']:self.invalidate_loaded()
-                self.refresh();self.render_categories();self.render_tracks()
-                messagebox.showinfo('Tamamlandı','Grup hedef listeye aktarıldı. İşlem ve yedekler kaydedildi.',parent=w if w.winfo_exists() else self.root)
-            self.submit('Otomatik ayrım sonucunu uygula',run,done)
-        apply_button=ttk.Button(content,text='Grubu hedefe ekle · Uygula',style='Primary.TButton',command=lambda:self.safe(apply));apply_button.pack(anchor='e',pady=8)
-
-    def track_note(self):
-        tracks=self.selected_category_tracks();label=self.lib.label(tracks[0]['uri'])
-        tags=simpledialog.askstring('Etiketler','Virgülle ayırın:',initialvalue=label.get('tags',''))
-        if tags is None:return
-        note=simpledialog.askstring('Not','Seçili parçalara uygulanacak not:',initialvalue=label.get('note',''))
-        if note is None:return
-        for t in tracks:
-            label=self.lib.label(t['uri']);label.update(tags=tags,note=note);self.store.put('label',t['uri'],label)
-        self.render_categories();self.render_tracks()
-
-    def export_labels(self):
-        path=filedialog.asksaveasfilename(defaultextension='.json',filetypes=[('Etiket arşivi','*.json')])
-        if path:Path(path).write_text(json.dumps({'schema':1,'labels':{key:value for key,value,date in self.store.list('label')}},ensure_ascii=False,indent=2),encoding='utf-8')
-
-    def import_labels(self):
-        from library import valid_uri
-        path=filedialog.askopenfilename(filetypes=[('Etiket arşivi','*.json')])
-        if not path:return
-        value=json.loads(Path(path).read_text(encoding='utf-8'))
-        if value.get('schema')!=1 or not isinstance(value.get('labels'),dict):raise ValueError('Geçersiz etiket arşivi.')
-        labels=value['labels']
-        if any(not valid_uri(uri) or not isinstance(v,dict) or v.get('category') not in CATEGORIES for uri,v in labels.items()):raise ValueError('Geçersiz kategori veya URI.')
-        if not messagebox.askyesno('Etiketleri al','%s parça etiketi bu hesaba alınsın mı? Aynı URI için önceki etiket değişir.'%len(labels)):return
-        for uri,v in labels.items():self.store.put('label',uri,{'category':v['category'],'tags':str(v.get('tags','')),'note':str(v.get('note',''))})
-        self.render_categories();self.render_tracks();self.refresh_local()
-
-    def confirm_transfer(self, target, tracks, move=False):
-        if self.loaded_pid==target['id']:
-            raise ValueError('Kaynak ve hedef playlist aynı olamaz.')
-        if not unique(tracks):
-            raise ValueError('Kopyalanacak veya taşınacak geçerli Spotify parçası bulunamadı.')
-        conflicts=self.lib.conflicts(target['id'],tracks)
-        if conflicts:raise ValueError('%s parça hedef kategorisiyle çelişiyor. Önce kategori seçimini düzeltin.'%len(conflicts))
-        names='\n'.join(artists(t)+' — '+t.get('name','') for t in unique(tracks)[:10])
-        warning='\nKaynak listedeki bu URI’lerin tüm kopyaları çıkarılacak; önce hedefe ekleme tamamlanır.' if move else ''
-        unknown=sum(not valid_uri(t.get('uri')) or self.lib.label(t['uri'])['category']=='Belirsiz' for t in tracks)
-        return messagebox.askyesno('Değişiklik önizlemesi','Hedef: %s\n%s benzersiz parça · %s etiketsiz\n%s%s'%(target['name'],len(unique(tracks)),unknown,names,warning))
-
-    def transfer(self, move):
-        tracks=self.selected_category_tracks();target=self.combo_playlist(self.transfer_target);source=self.loaded_pid
-        if not source:raise ValueError('Kaynak playlist açın.')
-        if not self.confirm_transfer(target,tracks,move):return
-        def done(result):
-            if move:
-                removed=set(result.get('removed',[]));self.loaded_tracks=[t for t in self.loaded_tracks if t.get('uri') not in removed]
-                self.render_tracks();self.render_categories()
-        self.submit('Parçaları taşı' if move else 'Parçaları kopyala',lambda:self.lib.transfer(source,target['id'],tracks,move),done)
-
-    def show_duplicates(self):
-        counts,versions=duplicate_report(self.loaded_tracks)
-        repeat=sum(n-1 for n in counts.values() if n>1)
-        lines=['%s aynı URI tekrarı; %s olası farklı baskı grubu.'%(repeat,len(versions))]
-        for t in unique(self.loaded_tracks):
-            if counts[t['uri']]>1:lines.append('%s × %s — %s'%(counts[t['uri']],artists(t),t.get('name','')))
-        for group in versions.values():lines.append('Olası farklı baskı: '+' / '.join(t.get('name','') for t in group))
-        w=self.open_inline_panel('Temizlik önizlemesi');text=tk.Text(w,wrap='word');text.pack(fill='both',expand=True);text.insert('1.0','\n'.join(lines));text.configure(state='disabled')
-        ttk.Button(w,text='Aynı URI tekrarları olmadan yeni liste oluştur',command=lambda:self.safe(lambda:self.new_result_playlist(unique(self.loaded_tracks)))).pack(pady=10)
-        def clean():
-            pid=self.loaded_pid
-            if not pid:raise ValueError('Önce kaynak playlist açın.')
-            if not messagebox.askyesno('Orijinal listede temizlik','Aynı Spotify kaydının ilk kopyası tutulacak, diğer kopyaları çıkarılacak. Önce yedek alınır. Liste yeniden yazılır; bağlantı kesilirse yedekten yeni liste oluşturmanız gerekebilir. Devam edilsin mi?',parent=w):return
-            self.submit('Orijinal listede tekrarları temizle',lambda:self.lib.clean_duplicates(pid),lambda _:self.invalidate_loaded());w.destroy()
-        ttk.Button(w,text='Orijinal listede aynı URI tekrarlarını temizle',command=lambda:self.safe(clean)).pack(pady=5)
+        f=self.tabs['Hareketli / Slow']
+        section(f,'Akıllı müzik ayrımı',
+                'Otomatik öneriler erişilebilir ses verilerini kullanır; bilinmeyen parçalar Belirsiz kalır.',
+                pady=(0,4))
+        auto=ttk.Frame(f);auto.pack(fill='x',pady=(0,5))
+        self.automatic_preset=tk.StringVar(value='Dengeli')
+        labeled_control(auto,'TARAMA PROFİLİ',
+            lambda parent:ttk.Combobox(parent,textvariable=self.automatic_preset,
+                                        values=list(PRESETS),state='readonly',width=19))
+        scan=ttk.Frame(f);scan.pack(fill='x',pady=(0,5))
+        self.buttons(scan,[('Listeyi otomatik tara',self.automatic_scan),
+                           ('Son taramayı aç',self.open_automatic_report)])
+        section(f,'Kişisel etiketler',
+                'Parçaları sınıflandır, uyumsuzlukları ve tekrarları incele.',pady=(3,3))
+        bar=ttk.Frame(f);bar.pack(fill='x')
+        self.category=tk.StringVar(value='Hareketli')
+        labeled_control(bar,'SEÇİLİ KATEGORİ',
+            lambda parent:ttk.Combobox(parent,textvariable=self.category,values=CATEGORIES,
+                                        state='readonly',width=17))
+        actions=ttk.Frame(f);actions.pack(fill='x',pady=(0,3))
+        self.buttons(actions,[('Seçilenleri etiketle',self.label_selected),
+                              ('Etiket / not',self.track_note),
+                              ('Uyumsuzları göster',lambda:self.render_categories(True)),
+                              ('Tümünü göster',self.render_categories),
+                              ('Tekrarları incele',self.show_duplicates),
+                              ('Etiketleri aktar',self.export_labels),
+                              ('Etiket dosyası aç',self.import_labels)])
+        self.category_summary=tk.StringVar()
+        ttk.Label(f,textvariable=self.category_summary,style='Muted.TLabel').pack(
+            anchor='w',pady=(2,3))
+        self.category_tree=self.tree(f,[('name','Şarkı',300),('artist','Sanatçı',230),
+            ('category','Kategori',130),('tags','Etiketler',180),('note','Not',250)])
+        section(f,'Listelere aktar','Seçili parçaları hedef playlistte kopyala veya taşı.',
+                pady=(5,2))
+        target=ttk.Frame(f);target.pack(fill='x')
+        self.transfer_target=labeled_control(target,'HEDEF PLAYLIST',
+            lambda parent:ttk.Combobox(parent,state='readonly',width=58),expand=True)
+        operations=ttk.Frame(f);operations.pack(fill='x')
+        self.buttons(operations,[('Seçilenleri kopyala',lambda:self.transfer(False)),
+                                 ('Seçilenleri taşı',lambda:self.transfer(True)),
+                                 ('Tekrarsız yeni liste',
+                                  lambda:self.new_result_playlist(unique(self.loaded_tracks)))])
 
     def build_history(self):
-        f=self.tabs['Geçmiş ve Yedek'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Yenile',self.refresh_local),('İşlem ayrıntısı',self.show_operation_details),('Seçili işlemi geri al',self.undo_operation),('Yedekten yeni liste oluştur',self.restore_backup),('Veritabanını yedekle',self.backup_database),('Veri dosyası konumu',lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
-        ttk.Label(f,text='Tamamlanan ekleme, çıkarma ve sıra değişiklikleri; playlist sonradan değişmediyse geri alınabilir.').pack(anchor='w')
-        self.history_tree=self.tree(f,[('action','İşlem',210),('status','Durum',290),('added','Eklenen',90),('removed','Çıkarılan',90),('date','Tarih (UTC)',200)])
-        ttk.Button(f,text='Seçili işlemin kurtarma yedeğini listede bul',command=lambda:self.safe(self.select_operation_backup)).pack(anchor='w',padx=4,pady=(4,6))
-        ttk.Label(f,text='Playlist yedekleri — yerel ses dosyası içermez. Erişilemeyen veya yerel kayıtlar geri yüklenemez.').pack(anchor='w')
-        self.backup_tree=self.tree(f,[('name','Playlist',340),('count','Kayıt',100),('date','Tarih (UTC)',200)])
-
-    def show_operation_details(self):
-        """Display whitelisted local journal fields without starting a write."""
-        selection=self.history_tree.selection()
-        if not selection:raise ValueError('Ayrıntıları görmek için işlem seçin.')
-        key=self.history_ids[int(selection[0])]
-        operation=self.store.get('operation',key)
-        if not operation:raise ValueError('İşlem kaydı bulunamadı.')
-        lines=[
-            'İşlem: '+str(operation.get('action','Bilinmiyor')),
-            'Durum: '+str(operation.get('status','Bilinmiyor')),
-            'Eklenen: '+str(len(operation.get('added',[]))),
-            'Çıkarılan: '+str(len(operation.get('removed',[]))),
-        ]
-        if 'written' in operation:lines.append('Yazılan: '+str(operation['written']))
-        if 'removed_count' in operation:lines.append('Tekrar sayısı: '+str(operation['removed_count']))
-        backup_id=operation.get('backup')
-        if backup_id:
-            backup=self.store.get('backup',backup_id)
-            if backup and isinstance(backup.get('playlist'),dict) and isinstance(backup.get('entries'),list):
-                lines.append('İşlem öncesi yedek: Kayıtlı ('+str(len(backup['entries']))+' kayıt)')
-            elif backup:
-                lines.append('İşlem öncesi yedek: Geçersiz kayıt')
-            else:
-                lines.append('İşlem öncesi yedek: Bulunamadı')
-        else:lines.append('İşlem öncesi yedek: Bağlantılı kayıt yok')
-        if operation.get('status')!='Tamamlandı':
-            lines.append('Not: Canlı playlist durumunu kontrol edin. İşlem otomatik tekrar edilmez.')
-        if backup_id and backup and isinstance(backup.get('playlist'),dict) and isinstance(backup.get('entries'),list):
-            lines.append('Kurtarma: Geçmiş ve Yedek sekmesinde ilgili yedeği seçerek yeni playlist oluşturabilirsiniz.')
-        messagebox.showinfo('İşlem ayrıntısı','\n'.join(lines),parent=self.root)
-
-    def select_operation_backup(self):
-        """Locate the linked local backup; never restore or modify Spotify data."""
-        selected=self.history_tree.selection()
-        if not selected:raise ValueError('Önce işlem geçmişinden bir kayıt seçin.')
-        try:
-            key=self.history_ids[int(selected[0])]
-        except (IndexError,ValueError):
-            raise ValueError('İşlem seçimi güncel değil. Geçmişi yenileyin.') from None
-        operation=self.store.get('operation',key)
-        if not operation:raise ValueError('Seçilen işlem kaydı bulunamadı.')
-        backup_id=operation.get('backup')
-        if not backup_id:raise ValueError('Bu işleme bağlı bir kurtarma yedeği bulunmuyor.')
-        backup=self.store.get('backup',backup_id)
-        if not backup or not isinstance(backup.get('playlist'),dict) or not isinstance(backup.get('entries'),list):
-            raise ValueError('Kurtarma yedeği eksik veya geçersiz. Otomatik geri yükleme yapılmadı.')
-        try:
-            index=self.backup_ids.index(backup_id)
-        except ValueError:
-            raise ValueError('Yedek listesi güncel değil. Geçmişi yenileyin.') from None
-        self.backup_tree.selection_set(str(index))
-        self.backup_tree.see(str(index))
-        self.backup_tree.focus(str(index))
-        self.status.set('Kurtarma yedeği seçildi. Geri yükleme yalnız ayrıca onayınızla başlatılır.')
-
-    def backup_database(self):
-        """User-initiated local database copy; no OAuth token or settings export."""
-        from datetime import datetime
-        name='PlaylistStudio-YerelVeri-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.sqlite3'
-        destination=filedialog.asksaveasfilename(
-            parent=self.root,title='Yerel veritabanı için yedek konumu seçin',
-            initialfile=name,defaultextension='.sqlite3',
-            filetypes=[('SQLite veritabanı','*.sqlite3')])
-        if not destination:return
-        target=Path(destination)
-        if target.exists():
-            raise ValueError('Bu konumda dosya zaten var. Yeni bir dosya adı seçin; mevcut yedeklerin üzerine yazılmaz.')
-        if not messagebox.askyesno(
-                'Yerel veritabanını yedekle',
-                'Bu yedek playlist bilgileri ve yerel etiketlerinizi içerir; dosya şifrelenmez. '
-                'Spotify oturum anahtarınız dahil değildir. Güvenli bir klasör seçtiğinizden emin misiniz?',
-                parent=self.root):
-            return
-        def finished(path):
-            messagebox.showinfo('Yedek tamamlandı','Yerel veritabanı yedeği oluşturuldu:\n'+str(path),parent=self.root)
-        self.submit('Yerel veritabanı yedeği',lambda:self.store.backup_to(target),finished,connected=False)
-
-    def backup_selected(self):
-        p=self.selected_playlist();self.submit('Playlist yedekle',lambda:self.lib.snapshot(p['id']))
-
-    def restore_backup(self):
-        selected=self.backup_tree.selection()
-        if not selected:raise ValueError('Yedek seçin.')
-        try:key=self.backup_ids[int(selected[0])]
-        except (ValueError,IndexError):raise ValueError('Yedek seçimi güncel değil. Geçmişi yenileyin.') from None
-        backup=self.store.get('backup',key)
-        if not backup or not isinstance(backup.get('playlist'),dict) or not isinstance(backup.get('entries'),list):
-            raise ValueError('Yedek kaydı eksik veya geçersiz. Geri yükleme başlatılmadı.')
-        name=simpledialog.askstring('Geri yükle','Yeni playlist adı:',
-                                    initialvalue=backup['playlist'].get('name','Playlist')+' — Geri yüklenen')
-        if name:self.submit('Yedeği geri yükle',lambda:self.lib.restore(key,name),lambda _:self.refresh())
-
-    def undo_operation(self):
-        selected=self.history_tree.selection()
-        if not selected:raise ValueError('Geri alınacak işlemi seçin.')
-        key=self.history_ids[int(selected[0])];op=self.store.get('operation',key)
-        if op['action']=='Ekle':
-            if not op.get('added'):raise ValueError('Geri alınacak tamamlanmış ekleme bulunmuyor.')
-            prompt='Bu işlemde eklenen %s URI hedef listeden çıkarılsın mı? Sonradan eklenen aynı URI kopyaları da etkilenebilir.'%len(op.get('added',[]))
-        elif op['action']=='Çıkar':prompt='Çıkarılan %s parça özgün konumlarına eklensin mi?'%len(op.get('positions',[]))
-        elif op['action']=='Sıralama':prompt='Parçalar önceki sıralarına döndürülsün mü?'
-        else:raise ValueError('Bu işlem otomatik geri alınamıyor. Yedeği yeni liste olarak geri yükleyebilirsiniz.')
-        if op['action']!='Ekle' and op.get('status')!='Tamamlandı':raise ValueError('Yalnızca tamamlanmış işlemler geri alınabilir.')
-        if messagebox.askyesno('Geri al',prompt):
-            self.submit('İşlemi geri al',lambda:self.lib.undo_edit(key),lambda _:self.reload_loaded_playlist())
-
-    def invalidate_loaded(self):
-        self.loaded_tracks=[];self.loaded_pid=None;self.render_tracks();self.render_categories()
-        if self.workspace:
-            self.workspace['results']=[];self.results=self.workspace['results'];self.persist_results()
-
-    @staticmethod
-    def selected_record_key(tree, keys):
-        selected=tree.selection()
-        if not selected:return None
-        try:return keys[int(selected[0])]
-        except (ValueError,IndexError,TypeError):return None
-
-    @staticmethod
-    def restore_record_selection(tree, keys, key):
-        if key is None or key not in keys:return
-        index=str(keys.index(key))
-        tree.selection_set(index)
-        tree.focus(index)
-        tree.see(index)
-
-    def refresh_local(self):
-        if self.closed:return
-        selected_operation=self.selected_record_key(self.history_tree,self.history_ids)
-        selected_backup=self.selected_record_key(self.backup_tree,self.backup_ids)
-        self.reload_current_workspace()
-        ops=self.store.list('operation');self.history_ids=[k for k,v,d in ops]
-        self.fill(self.history_tree,[(v.get('action','Bilinmiyor'),v.get('status','Bilinmiyor'),
-            len(v.get('added') or []),len(v.get('removed') or []),d[:19]) for k,v,d in ops])
-        self.restore_record_selection(self.history_tree,self.history_ids,selected_operation)
-        backups=self.store.list('backup');self.backup_ids=[k for k,v,d in backups]
-        self.fill(self.backup_tree,[(v.get('playlist',{}).get('name','Yedek bilgisi eksik')
-            if isinstance(v.get('playlist'),dict) else 'Yedek bilgisi eksik',
-            len(v.get('entries') or []) if isinstance(v.get('entries'),list) else 0,d[:19])
-            for k,v,d in backups])
-        self.restore_record_selection(self.backup_tree,self.backup_ids,selected_backup)
-        rules=self.store.list('rule');self.rule_records=rules;self.fill(self.rule_tree,[(v['name'],v.get('category','Tümü'),v.get('artist',''),v.get('tag',''),v.get('limit',0)) for k,v,d in rules])
-        self.summary.set('Hesap: %s\nKayıtlı çalışma: %s · Etiketli parça: %s · Yedek: %s · İşlem: %s'%(self.store.account,len(self.store.list('workspace')),len(self.store.list('label')),len(backups),len(ops)))
-        for key,var in self.stat_vars.items():var.set(str(len(self.playlists) if key=='playlists' else len(self.store.list(key))))
+        f=self.tabs['Geçmiş ve Yedek']
+        section(f,'İşlem geçmişi',
+                'Ekleme, çıkarma ve sıra değişikliklerini incele; geri alma işlemleri kontrol edilir.',
+                pady=(0,4))
+        actions=ttk.Frame(f);actions.pack(fill='x',pady=(0,4))
+        self.buttons(actions,[('Yenile',self.refresh_local),
+                              ('İşlem ayrıntısı',self.show_operation_details),
+                              ('Seçili işlemi geri al',self.undo_operation),
+                              ('Yedekten yeni liste oluştur',self.restore_backup),
+                              ('Veritabanını yedekle',self.backup_database),
+                              ('Veri dosyası konumu',
+                               lambda:messagebox.showinfo('Veri dosyası',str(self.data_dir)))])
+        self.history_tree=self.tree(f,[('action','İşlem',210),('status','Durum',290),
+            ('added','Eklenen',90),('removed','Çıkarılan',90),('date','Tarih (UTC)',200)])
+        ttk.Button(f,text='Seçili işlemin kurtarma yedeğini listede bul',
+                   style='Quiet.TButton',
+                   command=lambda:self.safe(self.select_operation_backup)).pack(
+                       anchor='w',padx=4,pady=(3,3))
+        section(f,'Kurtarma yedekleri',
+                'Yedeklerde ses dosyası bulunmaz; erişilemeyen veya yerel kayıtlar geri yüklenemez.',
+                pady=(4,2))
+        self.backup_tree=self.tree(f,[('name','Playlist',340),('count','Kayıt',100),
+            ('date','Tarih (UTC)',200)])
 
     def build_rules(self):
-        f=self.tabs['Kurallar'];ttk.Label(f,text='Kaynak listeleri seçin. Kurallar yalnızca kendi etiketlerinizi ve erişilebilir parça bilgilerini kullanır.').pack(anchor='w')
-        self.rule_sources=tk.Listbox(f,selectmode='extended',height=6,exportselection=False);self.rule_sources.pack(fill='x',pady=5)
-        fields=ttk.Frame(f);fields.pack(fill='x');self.rule_vars={}
-        for key,title,default,width in [('name','Kural adı','Yeni kural',20),('category','Kategori','Tümü',13),('artist','Sanatçı içerir','',20),('tag','Etiket','',17),('max_seconds','Azami saniye','0',12),('limit','Parça sınırı','50',10)]:
-            group=ttk.Frame(fields);group.pack(side='left',padx=5);ttk.Label(group,text=title).pack(anchor='w');v=tk.StringVar(value=default);self.rule_vars[key]=v
-            widget=ttk.Combobox(group,textvariable=v,values=['Tümü']+list(CATEGORIES),state='readonly',width=width) if key=='category' else ttk.Entry(group,textvariable=v,width=width)
-            widget.pack()
-        bar=ttk.Frame(f);bar.pack(fill='x');self.buttons(bar,[('Kuralı kaydet',self.save_rule),('Seçili kuralı aç',self.load_rule),('Önizlemeyi oluştur',self.run_rule),('Sonuçtan yeni liste',lambda:self.new_result_playlist(self.rule_tracks))])
-        self.rule_tree=self.tree(f,[('name','Kural',220),('category','Kategori',130),('artist','Sanatçı',180),('tag','Etiket',180),('limit','Sınır',80)])
-        self.rule_tracks=[];self.rule_result=self.tree(f,[('name','Sonuç şarkı',360),('artist','Sanatçı',300)])
-
-    def get_rule(self):
-        value={k:v.get().strip() for k,v in self.rule_vars.items()}
-        value['category']='' if value['category']=='Tümü' else value['category']
-        for key in ('max_seconds','limit'):
-            value[key]=int(value[key] or 0)
-            if value[key]<0:raise ValueError('Sınırlar negatif olamaz.')
-        return value
-
-    def save_rule(self):
-        value=self.get_rule();self.store.put('rule',value['name'],value);self.refresh_local()
-
-    def load_rule(self):
-        selected=self.rule_tree.selection()
-        if selected:
-            value=self.rule_records[int(selected[0])][1]
-            for k,v in self.rule_vars.items():v.set(value.get(k,'') or ('Tümü' if k=='category' else ''))
-
-    def run_rule(self):
-        ids=[self.playlists[i]['id'] for i in self.rule_sources.curselection()]
-        if not ids:raise ValueError('En az bir kaynak playlist seçin.')
-        rule=self.get_rule()
-        def run():return filter_rule([t for pid in ids for t in self.api.tracks(pid)],rule,self.lib.label)
-        def done(tracks):self.rule_tracks=tracks;self.fill(self.rule_result,[(t.get('name',''),artists(t)) for t in tracks])
-        self.submit('Kural önizlemesi',run,done)
+        f=self.tabs['Kurallar']
+        section(f,'Kaynak seçimi',
+                'Bir veya daha fazla playlist seç. Kurallar yalnızca mevcut etiketleri ve erişilebilir bilgileri kullanır.',
+                pady=(0,4))
+        self.rule_sources=tk.Listbox(f,selectmode='extended',height=5,exportselection=False)
+        self.rule_sources.pack(fill='x',pady=(0,6))
+        section(f,'Kural oluştur',
+                'İstemediğin koşulları boş bırak; süre için 0 sınırsız anlamına gelir.',
+                pady=(3,4))
+        fields=ttk.Frame(f);fields.pack(fill='x',pady=(0,4))
+        self.rule_vars={}
+        settings=[
+            ('name','KURAL ADI','Yeni kural',23),
+            ('category','KATEGORİ','Tümü',17),
+            ('artist','SANATÇI İÇERİR','',23),
+            ('tag','ETİKET','',19),
+            ('max_seconds','AZAMİ SÜRE (SN)','0',17),
+            ('limit','PARÇA SINIRI','50',14)]
+        for row in range(2):
+            line=ttk.Frame(fields);line.pack(fill='x',pady=(0,3))
+            for key,title,default,width in settings[row*3:(row+1)*3]:
+                value=tk.StringVar(value=default);self.rule_vars[key]=value
+                if key=='category':
+                    labeled_control(line,title,lambda parent,v=value,w=width:ttk.Combobox(
+                        parent,textvariable=v,values=['Tümü']+list(CATEGORIES),
+                        state='readonly',width=w),expand=True)
+                else:
+                    labeled_control(line,title,lambda parent,v=value,w=width:ttk.Entry(
+                        parent,textvariable=v,width=w),expand=True)
+        bar=ttk.Frame(f);bar.pack(fill='x',pady=(0,3))
+        self.buttons(bar,[('Kuralı kaydet',self.save_rule),
+                          ('Seçili kuralı aç',self.load_rule),
+                          ('Önizlemeyi oluştur',self.run_rule),
+                          ('Sonuçtan yeni liste',
+                           lambda:self.new_result_playlist(self.rule_tracks))])
+        section(f,'Kaydedilen kurallar',pady=(2,2))
+        self.rule_tree=self.tree(f,[('name','Kural',220),('category','Kategori',130),
+            ('artist','Sanatçı',180),('tag','Etiket',180),('limit','Sınır',80)])
+        section(f,'Önizleme sonuçları',pady=(2,2))
+        self.rule_tracks=[]
+        self.rule_result=self.tree(f,[('name','Sonuç şarkı',360),('artist','Sanatçı',300)])
 
     def build_settings(self):
-        f=self.tabs['Ayarlar'];ttk.Label(f,text='Bağlantı ve uygulama',style='Title.TLabel').pack(anchor='w',pady=10)
-        ttk.Label(f,text='Spotify Client ID · değiştirince yeniden giriş gerekir. Client Secret kullanılmaz.').pack(anchor='w')
-        self.client_id=tk.StringVar(value=self.api.client_id);ttk.Entry(f,textvariable=self.client_id,width=70).pack(anchor='w',pady=8)
-        bar=ttk.Frame(f);bar.pack(fill='x');self.buttons(bar,[('Client ID’yi kaydet',self.save_client),('Kayıtlı oturumu aç',lambda:self.connect(True)),('Oturumu kapat',self.logout),('Güncel sürümü kontrol et',self.check_version)])
-        ttk.Label(f,text='Oturum Windows kullanıcı hesabınıza bağlı olarak şifrelenir. Çalışmalar ve etiketler hesaplara göre ayrılır.\n\nOtomatik Hareketli/Slow önerileri Spotify tempo/enerji erişimine bağlıdır. Veri yoksa Belirsiz gösterilir.\nKişisel etiketleriniz liste düzenlemeyi yönetir; Spotify’ın liste dışı önerilerini değiştirmez.\n\nBu sürüm: '+VERSION+'\nYönlendirme adresi: http://127.0.0.1:8888/callback',wraplength=1050).pack(anchor='w',pady=20)
+        f=self.tabs['Ayarlar']
+        section(f,'Spotify bağlantısı',
+                'Kendi Spotify uygulamanın Client ID değerini yönet. Client Secret kullanılmaz.',
+                pady=(0,7))
+        self.client_id=tk.StringVar(value=self.api.client_id)
+        field=ttk.Frame(f);field.pack(fill='x',pady=(0,6))
+        labeled_control(field,'SPOTIFY CLIENT ID',
+            lambda parent:ttk.Entry(parent,textvariable=self.client_id,width=65),expand=True)
+        ttk.Label(f,text='Client ID değişince Spotify hesabına yeniden giriş yapılması gerekir.',
+                  style='Hint.TLabel').pack(anchor='w',pady=(0,7))
+        bar=ttk.Frame(f);bar.pack(fill='x',pady=(0,7))
+        self.buttons(bar,[('Client ID’yi kaydet',self.save_client),
+                          ('Kayıtlı oturumu aç',lambda:self.connect(True)),
+                          ('Oturumu kapat',self.logout)])
+        section(f,'Güncellemeler','Kurulu sürümü ve yeni yayınları güvenli biçimde kontrol et.',
+                pady=(7,4))
+        version_card=ttk.Frame(f,style='Card.TFrame',padding=(14,10))
+        version_card.pack(fill='x',pady=(0,6))
+        ttk.Label(version_card,text='PLAYLIST STUDIO',style='CardTitle.TLabel').pack(anchor='w')
+        ttk.Label(version_card,text='Sürüm '+VERSION,style='Card.TLabel').pack(
+            anchor='w',pady=(4,0))
+        updates=ttk.Frame(f);updates.pack(fill='x')
+        self.buttons(updates,[('Güncel sürümü kontrol et',self.check_version)])
+        section(f,'Gizlilik ve veri güvenliği',pady=(12,5))
+        for explanation in (
+            'Oturum bilgileri Windows kullanıcı hesabına bağlı olarak şifrelenir.',
+            'Çalışmalar ve kişisel etiketler hesaplara göre ayrı tutulur.',
+            'Otomatik Hareketli / Slow önerileri Spotify ses verilerine bağlıdır; veri yoksa Belirsiz gösterilir.',
+            'Kişisel etiketler Spotify’ın liste dışı önerilerini değiştirmez.',
+            'Spotify dönüş adresi: http://127.0.0.1:8888/callback'):
+            ttk.Label(f,text='• '+explanation,style='Hint.TLabel',
+                      wraplength=840).pack(anchor='w',pady=(0,6))
 
     def save_client(self):
         if self.active or not self.jobs.empty():raise ValueError('Önce işlemleri tamamlayın.')
