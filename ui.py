@@ -40,6 +40,12 @@ def theme(root):
     s.configure('TLabel',background=SURFACE,foreground=TEXT)
     s.configure('Muted.TLabel',foreground=MUTED)
     s.configure('Card.TLabel',background=CARD,foreground=MUTED)
+    s.configure('Section.TLabel',background=SURFACE,foreground=TEXT,font=('Segoe UI',13,'bold'))
+    s.configure('Hint.TLabel',background=SURFACE,foreground=MUTED,font=('Segoe UI',9))
+    s.configure('Field.TLabel',background=SURFACE,foreground=MUTED,font=('Segoe UI',9,'bold'))
+    s.configure('CardTitle.TLabel',background=CARD,foreground=TEXT,font=('Segoe UI',11,'bold'))
+    s.configure('Quiet.TButton',background=SURFACE,foreground=MUTED,padding=(11,7))
+    s.map('Quiet.TButton',background=[('active',HOVER)],foreground=[('active',TEXT)])
     s.configure('Number.TLabel',background=CARD,foreground=TEXT,font=('Segoe UI',25,'bold'))
     s.configure('Title.TLabel',font=('Segoe UI',24,'bold'))
     s.configure('Eyebrow.TLabel',font=('Segoe UI',9,'bold'),foreground=ACCENT)
@@ -65,6 +71,28 @@ def theme(root):
     s.configure('Horizontal.TScrollbar',background=LINE,troughcolor=SURFACE,arrowcolor=MUTED,borderwidth=0,bordercolor=SURFACE,lightcolor=LINE,darkcolor=LINE)
     s.configure('TSeparator',background=LINE)
     return s
+
+
+
+def section(parent, title, description='', *, pady=(10, 6)):
+    """Consistent compact section heading used by the workspace pages."""
+    container = ttk.Frame(parent)
+    container.pack(fill='x', pady=pady)
+    ttk.Label(container, text=title, style='Section.TLabel').pack(anchor='w')
+    if description:
+        ttk.Label(container, text=description, style='Hint.TLabel',
+                  wraplength=760).pack(anchor='w', pady=(2, 0))
+    return container
+
+
+def labeled_control(parent, title, control, *, expand=False):
+    """Place an existing entry or selector below its persistent label."""
+    wrapper = ttk.Frame(parent)
+    wrapper.pack(side='left', fill='x' if expand else 'none',
+                 expand=expand, padx=(0, 12), pady=3)
+    ttk.Label(wrapper, text=title, style='Field.TLabel').pack(anchor='w', pady=(0, 4))
+    control.pack(in_=wrapper, fill='x')
+    return wrapper
 
 
 class Actions(ttk.Frame):
