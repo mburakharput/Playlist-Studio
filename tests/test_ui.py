@@ -399,6 +399,42 @@ class DesktopTests(unittest.TestCase):
         self.app._inline_panel.destroy()
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_embedded_file_open_uses_main_window(self):
+        from embedded_dialogs import filedialog
+        source=Path(self.tmp.name)/'sample.csv'
+        source.write_text('artist,title\\nA,B',encoding='utf-8')
+        def choose():
+            panel=self.app._inline_panel
+            def find_entry(widget):
+                for child in widget.winfo_children():
+                    if isinstance(child, __import__('tkinter').ttk.Entry):
+                        return child
+                    result=find_entry(child)
+                    if result is not None:return result
+                return None
+            entry=find_entry(panel)
+            self.assertIsNotNone(entry)
+            entry.delete(0,'end')
+            entry.insert(0,source.name)
+            self.click_embedded_button('Aç')
+        self.root.after(30,choose)
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            selected=filedialog.askopenfilename(initialdir=self.tmp.name,
+                                                filetypes=[('CSV','*.csv')])
+        self.assertEqual(Path(selected),source)
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
+    def test_inline_confirmation_inside_existing_page_keeps_that_page(self):
+        from embedded_dialogs import messagebox
+        panel=self.app.open_inline_panel('Ana işlem')
+        self.root.after(30,lambda:self.click_embedded_button('Hayır / Vazgeç'))
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            accepted=messagebox.askyesno('Riskli işlem','Devam?',parent=panel)
+        self.assertFalse(accepted)
+        self.assertTrue(panel.winfo_exists())
+        self.assertEqual(len(self.app.notebook.tabs()),9)
+        panel.destroy()
+
     def test_embedded_panel_opens_inside_main_notebook_and_returns(self):
         a=self.app
         original=a.notebook.select()
