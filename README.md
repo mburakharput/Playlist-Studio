@@ -244,3 +244,7 @@ Uygulama içi dosya gezgininde **Dosya türü** seçicisi bulunur; CSV, Excel ve
 ## Tek pencere — içe aktarma ve kayıt seçimi son kontrolleri
 
 İçe aktarmada geçersiz satırlar için çıkan **Devam edilsin mi?** onayı reddedilirse gömülü sütun eşleme/metin yapıştırma sayfası ve kullanıcının girdisi korunur; yeni çalışma oluşturulmaz. Kabul edilirse çalışma oluşturulur ve geçici panel kapanır. Kayıtlı çalışma ve rapor seçimi artık tek satırla sınırlıdır; Enter, çift tıklama veya Aç düğmesiyle çalışır. Gömülü dosya seçicide Enter/çift tıklama, klasörü açar veya dosyayı seçerek işlemi tamamlar. Bu arayüz akışlarının regresyonları `tests/test_ui.py` içinde bulunur. Tüm Windows paketi testleri bu değişikliklerden sonra ayrıca çalıştırılmalıdır.
+
+## Windows testlerinde dosya seçici beklemesini önleme
+
+Tek pencere dosya seçicisinin Enter ve çift tıklama kısayolları korunur. Tk test penceresi gizliyken gönderilen sentetik Enter olayı Windows'ta güvenilir biçimde işlenmediği için dosya seçimi regresyon testi kısayol bağlarını doğrulayıp eşdeğer görünür seçim düğmesini kullanır. Testin takılması durumunda gecikmeli Vazgeç koruması devreye girerek başarısızlığın raporlanmasına izin verir. Uygulamanın gerçek dosya seçme ve onay akışları değiştirilmedi.
