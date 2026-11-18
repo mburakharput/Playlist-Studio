@@ -101,6 +101,33 @@ class Updates(unittest.TestCase):
             target=Path(directory)/'unique';target.mkdir()
             with patch.object(u.tempfile,'mkdtemp',return_value=str(target)),patch.object(u,'open_url',return_value=io.BytesIO(self.body)):
                 result=u.download(self.config,item);self.assertEqual(result.read_bytes(),self.body)
+    def test_two_different_signed_exe_names_for_same_version(self):
+        original='App-1.3.0-Setup-x64.exe'
+        for name in (original, 'App-Alternative Installer.exe'):
+            with self.subTest(name=name):
+                release=copy.deepcopy(self.release)
+                asset=release['assets'][0]
+                asset['name']=name
+                asset['browser_download_url']=asset['browser_download_url'].replace(original,name)
+                manifest=self.record(name=name)
+                item=u.candidate(self.config,release)
+                with patch.object(u,'_read_small',side_effect=[
+                    manifest.decode('ascii'),sign.sign(self.seed,manifest).hex()]):
+                    selected=u.signed_item(self.config,item)
+                self.assertEqual(selected['name'],name)
+                self.assertTrue(selected['url'].endswith('/'+name))
+                with tempfile.TemporaryDirectory() as directory:
+                    target=Path(directory)/'download';target.mkdir()
+                    with (patch.object(u.tempfile,'mkdtemp',return_value=str(target)),
+                          patch.object(u,'open_url',return_value=io.BytesIO(self.body))):
+                        self.assertEqual(u.download(self.config,selected).name,name)
+
+    def test_changed_digest_and_directory_name_are_rejected(self):
+        with self.assertRaises(u.UpdateError):
+            self.signed(manifest=self.record(sha256='f'*64))
+        with self.assertRaises(u.UpdateError):
+            self.signed(manifest=self.record(name='folder/PlaylistStudio.exe'))
+
     def test_signed_custom_installer_name(self):
         custom='App-Custom Setup.exe'
         self.release['assets'][0]['name']=custom
