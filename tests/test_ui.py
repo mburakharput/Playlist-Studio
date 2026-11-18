@@ -765,6 +765,47 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(a.queue_window.winfo_exists())
         a.queue_window.destroy()
 
+    def test_premium_playlist_sections_keep_all_working_controls(self):
+        a=self.app
+        def labels(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Label):
+                    yield child.cget('text')
+                yield from labels(child)
+        texts=list(labels(a.tabs['Playlist’ler']))
+        for expected in ('Kütüphane','Parçalar','PLAYLIST ARA','SIRALAMA',
+                         'KAPSAM','KATEGORİ','PARÇA ARA','HEDEF PLAYLIST'):
+            self.assertIn(expected,texts)
+        self.assertTrue(a.playlist_filter_entry.winfo_exists())
+        self.assertTrue(a.track_filter_entry.winfo_exists())
+        self.assertTrue(a.playlist_action_target.winfo_exists())
+
+    def test_premium_compare_source_counter_tracks_selection_and_refresh(self):
+        a=self.app
+        a.set_playlists([{'id':'a','name':'Alpha'},
+                         {'id':'b','name':'Bravo'},
+                         {'id':'c','name':'Charlie'}])
+        self.assertIn('En az 2',a.compare_selection_text.get())
+        a.compare_sources.selection_set(0,1)
+        a.update_compare_selection_text()
+        self.assertIn('2 kaynak seçildi',a.compare_selection_text.get())
+        self.assertIn('hazır',a.compare_selection_text.get())
+        a.set_playlists([{'id':'b','name':'Bravo'},
+                         {'id':'a','name':'Alpha'},
+                         {'id':'c','name':'Charlie'}])
+        self.assertEqual(set(a.compare_sources.curselection()),{0,1})
+        self.assertIn('2 kaynak seçildi',a.compare_selection_text.get())
+
+    def test_dashboard_hides_redundant_connected_button_and_restores_on_logout(self):
+        a=self.app
+        self.assertTrue(a.onboarding_button.winfo_manager())
+        with patch.object(a,'submit') as submit,patch.object(a,'refresh'):
+            a.connect()
+            submit.call_args.args[2]({'id':'test-account','display_name':'Test'})
+        self.assertEqual(a.onboarding_button.winfo_manager(),'')
+        a.logout()
+        self.assertEqual(a.onboarding_button.winfo_manager(),'pack')
+
     def test_playlist_search_shortcuts_are_bound(self):
         a=self.app
         self.assertTrue(a.playlist_tree.bind('<Control-f>'))
