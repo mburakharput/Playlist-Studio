@@ -248,3 +248,11 @@ Uygulama içi dosya gezgininde **Dosya türü** seçicisi bulunur; CSV, Excel ve
 ## Windows testlerinde dosya seçici beklemesini önleme
 
 Tek pencere dosya seçicisinin Enter ve çift tıklama kısayolları korunur. Tk test penceresi gizliyken gönderilen sentetik Enter olayı Windows'ta güvenilir biçimde işlenmediği için dosya seçimi regresyon testi kısayol bağlarını doğrulayıp eşdeğer görünür seçim düğmesini kullanır. Testin takılması durumunda gecikmeli Vazgeç koruması devreye girerek başarısızlığın raporlanmasına izin verir. Uygulamanın gerçek dosya seçme ve onay akışları değiştirilmedi.
+
+## Windows uygulama derlemesi — Setup olmadan
+
+Proje kökünde PowerShell ile `./build-windows.ps1 -Version 4.3.4` çalıştırın (`-Version` zorunludur). Betik mevcut sabitlenmiş Python derleme bağımlılıklarını hazırlar ve geçici kullanıcı profilini kullanan yerel testleri çalıştırır. Testler geçerse yalnızca uygulama EXE'si ve çalışması için gereken dosyalar üretilir. Çıktı `dist/PlaylistStudio.exe` ve aynı `dist/` dizinindeki bağımlılıklardır. Ana dosya `windows-build.json` içindeki `executable` anahtarıyla da belirtilir.
+
+Sürüm uygulamanın başlık/sürüm göstergesinde, derlenmiş güncelleme kimliğinde ve Windows EXE dosya/ürün sürümünde aynı değerden üretilir. Derleme sırasında `update_config.py` geçici olarak hazırlanır ve işlem başarılı veya başarısız olsa da kaynak dosyanın önceki içeriği geri yazılır. `release-config.json` dosyasındaki güvenilir Ed25519 açık anahtarına, yayın reposuna veya kalıcı sürüm ayarlarına dokunulmaz. Önceki `dist/` çıktısı yalnız başarılı yeni derlemeden sonra değiştirilir.
+
+Bu komut **Inno Setup çağırmaz**, Setup EXE'si oluşturmaz, uygulamayı kurmaz veya yayınlamaz. Mevcut `packaging/setup.iss` ve mevcut CI'daki kurulum, yükseltme ve veri koruma akışları ayrı aşamada korunur. Kurulum paketi ve imzalı yayın hazırlığı ayrıca incelenmeli; farklı sürümle gerçek kurulum testi bu derleme adımıyla yapılmış sayılmaz.
