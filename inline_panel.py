@@ -9,6 +9,7 @@ class InlinePanel(ttk.Frame):
     def __init__(self, notebook, title):
         super().__init__(notebook, padding=12)
         self.notebook = notebook
+        self._destroyed = False
         self.return_tab = notebook.select()
         notebook.add(self, text=title)
         notebook.select(self)
@@ -19,6 +20,8 @@ class InlinePanel(ttk.Frame):
         self.bind('<Escape>', lambda event: self.destroy())
 
     def destroy(self):
+        if self._destroyed:return
+        self._destroyed = True
         notebook = self.notebook
         try:
             if self.winfo_exists():
