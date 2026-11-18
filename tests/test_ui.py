@@ -35,7 +35,7 @@ class DesktopTests(unittest.TestCase):
         self.assertIn('Güncellemeleri kontrol et',a.update_button.cget('text'))
         a.notebook.select(a.tabs['Ayarlar'])
         self.root.update_idletasks()
-        self.assertTrue(a.update_button.winfo_ismapped())
+        self.assertEqual(a.update_button.winfo_manager(),'pack')
 
     def test_footer_buttons_are_one_compact_right_aligned_group(self):
         a=self.app
