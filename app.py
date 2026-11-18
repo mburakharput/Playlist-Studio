@@ -89,12 +89,19 @@ class App(QueueController, PlaylistViewController):
         root.bind('<Control-s>',lambda e:self.safe(self.save_workspace))
         root.bind('<Control-o>',lambda e:self.safe(self.import_file))
         root.bind('<Control-f>',lambda e:self.focus_track_search())
+        root.bind('<Escape>',lambda e:self.close_inline_panel())
         root.protocol('WM_DELETE_WINDOW',self.close)
         from update_ui import install_tk
         from update_config import CONFIG
         import release_updater
         self.update_button=install_tk(root,CONFIG,release_updater,close_for_update=self.close_for_update,auto_check=getattr(sys,'frozen',False))
         self.worker_thread=threading.Thread(target=self.worker,daemon=True);self.worker_thread.start();self.drain_after=root.after(80,self.drain)
+
+    def close_inline_panel(self):
+        panel=getattr(self,'_inline_panel',None)
+        if panel is not None and panel.winfo_exists():
+            if self.notebook.select()==str(panel):
+                panel.destroy()
 
     def open_inline_panel(self, title):
         """Show operation content inside the main window, not a new window."""
