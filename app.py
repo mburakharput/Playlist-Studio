@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 import tkinter as tk
 from tkinter import ttk
-from embedded_dialogs import messagebox, simpledialog, filedialog, bind_app
+from embedded_dialogs import messagebox, simpledialog, filedialog, bind_app, unbind_app
 
 from storage import Store, TokenVault
 from spotify import Spotify, Control, Cancelled, DEFAULT_CLIENT
@@ -1083,6 +1083,7 @@ class App(QueueController, PlaylistViewController):
         self.closed=True
         self.root.after_cancel(self.drain_after)
         self.store.close()
+        unbind_app(self)
         self.root.destroy()
 
 
