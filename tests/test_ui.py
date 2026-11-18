@@ -27,6 +27,34 @@ class DesktopTests(unittest.TestCase):
             self.root.update();time.sleep(.01)
             if time.monotonic()>end:self.fail('Worker did not finish')
 
+    def test_update_action_lives_in_settings_without_native_menu(self):
+        a=self.app
+        self.assertFalse(self.root.cget('menu'))
+        self.assertIs(a.update_button.master,a.update_actions_frame)
+        self.assertEqual(a.update_button.winfo_manager(),'pack')
+        self.assertIn('Güncellemeleri kontrol et',a.update_button.cget('text'))
+        a.notebook.select(a.tabs['Ayarlar'])
+        self.root.update_idletasks()
+        self.assertTrue(a.update_button.winfo_ismapped())
+
+    def test_footer_buttons_are_one_compact_right_aligned_group(self):
+        a=self.app
+        self.root.update_idletasks()
+        footer=a.status_label.master
+        buttons=[]
+        def walk(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Button):
+                    buttons.append(child)
+                walk(child)
+        walk(footer)
+        self.assertEqual([button.cget('text') for button in buttons],
+                         ['İşlem Merkezi','↻ Yenile','Ⅱ / ▶','İptal'])
+        self.assertEqual(len({str(button.master) for button in buttons}),1)
+        self.assertIsNot(buttons[0].master,footer)
+        self.assertEqual(buttons[0].master.winfo_manager(),'pack')
+        self.assertTrue(all(button.cget('style')=='Footer.TButton' for button in buttons))
+
     def test_eight_tabs_and_local_start(self):self.assertEqual(len(self.app.notebook.tabs()),8)
 
     def test_sidebar_selects_actual_workspace(self):
