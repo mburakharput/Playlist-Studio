@@ -15,6 +15,13 @@ def bind_app(app):
     _active_app = app
 
 
+def unbind_app(app):
+    """Drop the closed window, without detaching a newer workspace."""
+    global _active_app
+    if _active_app is app:
+        _active_app = None
+
+
 def app_for_root(root):
     """Find a live embedded workspace only for its own Tk root."""
     app = _active_app
