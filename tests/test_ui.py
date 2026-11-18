@@ -765,6 +765,59 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(a.queue_window.winfo_exists())
         a.queue_window.destroy()
 
+    def test_remaining_pages_share_premium_sections_and_controls(self):
+        a=self.app
+        def label_texts(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Label):
+                    yield str(child.cget('text'))
+                yield from label_texts(child)
+        expected={
+            'İçe Aktar':('Listeyi içe aktar','Eşleştirme ve sonuçlar','HEDEF PLAYLIST'),
+            'Hareketli / Slow':('Akıllı müzik ayrımı','Kişisel etiketler',
+                                 'Listelere aktar','TARAMA PROFİLİ'),
+            'Geçmiş ve Yedek':('İşlem geçmişi','Kurtarma yedekleri'),
+            'Kurallar':('Kaynak seçimi','Kural oluştur','Kaydedilen kurallar',
+                       'Önizleme sonuçları'),
+            'Ayarlar':('Spotify bağlantısı','Güncellemeler',
+                       'Gizlilik ve veri güvenliği')}
+        for tab,headings in expected.items():
+            with self.subTest(tab=tab):
+                text=list(label_texts(a.tabs[tab]))
+                for heading in headings:
+                    self.assertIn(heading,text)
+        for control in (a.import_target,a.result_tree,a.category_tree,
+                        a.transfer_target,a.history_tree,a.backup_tree,
+                        a.rule_sources,a.rule_tree,a.rule_result):
+            self.assertTrue(control.winfo_exists())
+
+    def test_rules_form_uses_two_rows_and_preserves_all_filters(self):
+        a=self.app
+        self.assertEqual(set(a.rule_vars),{
+            'name','category','artist','tag','max_seconds','limit'})
+        for key,expected in (('name','Yeni kural'),('category','Tümü'),
+                             ('max_seconds','0'),('limit','50')):
+            self.assertEqual(a.rule_vars[key].get(),expected)
+        def titled_labels(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Label):
+                    yield str(child.cget('text'))
+                yield from titled_labels(child)
+        labels=list(titled_labels(a.tabs['Kurallar']))
+        for title in ('KURAL ADI','KATEGORİ','SANATÇI İÇERİR','ETİKET',
+                      'AZAMİ SÜRE (SN)','PARÇA SINIRI'):
+            self.assertIn(title,labels)
+
+    def test_import_filters_still_trigger_result_render_after_redesign(self):
+        a=self.app
+        with patch.object(a,'render_results') as render:
+            a.result_query.set('demo')
+            self.assertTrue(render.called)
+            render.reset_mock()
+            a.result_status.set('Kontrol et')
+            self.assertTrue(a.result_status.get()=='Kontrol et')
+        self.assertTrue(a.import_target.winfo_exists())
+
     def test_premium_playlist_sections_keep_all_working_controls(self):
         a=self.app
         def labels(widget):
