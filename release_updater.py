@@ -13,8 +13,16 @@ def version(value):
     return parts+(0,)*(4-len(parts))
 
 def allowed_url(url):
-    p=urlsplit(url)
-    if p.scheme!='https' or p.username or p.password or p.port not in (None,443) or p.hostname not in {'api.github.com','github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'}:
+    try:
+        p=urlsplit(url)
+        trusted=(p.scheme=='https' and not p.username and not p.password
+                 and p.port in (None,443) and
+                 p.hostname in {'api.github.com','github.com',
+                                'release-assets.githubusercontent.com',
+                                'objects.githubusercontent.com'})
+    except (TypeError,ValueError):
+        trusted=False
+    if not trusted:
         raise UpdateError('Güncelleme adresi doğrulanamadı.')
     return url
 
@@ -44,7 +52,12 @@ def candidate(config,release):
     full_tag=release.get('tag_name','')
     if not isinstance(full_tag,str) or not full_tag.startswith(config['tag_prefix']): return None
     tag=full_tag[len(config['tag_prefix']):]
-    if version(tag)<=version(config['version']): return None
+    try:
+        release_version=version(tag)
+    except UpdateError:
+        # Invalid similarly prefixed tags must not block valid releases.
+        return None
+    if release_version<=version(config['version']): return None
     prefix=f"https://github.com/{config['repository']}/releases/download/{full_tag}/"
     links={}
     assets=release.get('assets',[])
