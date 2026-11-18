@@ -435,6 +435,35 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(Path(selected),source)
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
+    def test_embedded_save_uses_selected_excel_file_extension(self):
+        from embedded_dialogs import filedialog
+        def choose_excel():
+            panel=self.app._inline_panel
+            def children(widget):
+                yield widget
+                for child in widget.winfo_children():
+                    yield from children(child)
+            controls=list(children(panel))
+            combos=[w for w in controls if isinstance(w,__import__('tkinter').ttk.Combobox)]
+            self.assertTrue(combos)
+            type_combo=next(w for w in combos if 'Excel' in w.cget('values'))
+            type_combo.set('Excel')
+            type_combo.event_generate('<<ComboboxSelected>>')
+            fields=[w for w in controls
+                    if isinstance(w,__import__('tkinter').ttk.Entry)
+                    and not isinstance(w,__import__('tkinter').ttk.Combobox)]
+            self.assertTrue(fields)
+            fields[0].delete(0,'end')
+            fields[0].insert(0,'saved_report')
+            self.click_embedded_button('Kaydet')
+        self.root.after(30,choose_excel)
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            result=filedialog.asksaveasfilename(
+                initialdir=self.tmp.name, defaultextension='.csv',
+                filetypes=[('CSV','*.csv'),('Excel','*.xlsx')])
+        self.assertEqual(Path(result),Path(self.tmp.name)/'saved_report.xlsx')
+        self.assertEqual(len(self.app.notebook.tabs()),8)
+
     def test_inline_confirmation_inside_existing_page_keeps_that_page(self):
         from embedded_dialogs import messagebox
         panel=self.app.open_inline_panel('Ana işlem')
