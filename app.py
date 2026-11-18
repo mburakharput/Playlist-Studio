@@ -15,7 +15,7 @@ from embedded_dialogs import messagebox, simpledialog, filedialog, bind_app, unb
 from storage import Store, TokenVault
 from spotify import Spotify, Control, Cancelled, DEFAULT_CLIENT
 from library import Library, CATEGORIES, artists, unique, compare, duplicate_report, filter_rule, parse_text, read_table, table_rows, write_table, valid_uri
-from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT
+from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT, section, labeled_control
 from organizer import Organizer, PRESETS
 from queue_controller import QueueController
 from inline_panel import InlinePanel
@@ -271,43 +271,80 @@ class App(QueueController, PlaylistViewController):
         ttk.Label(f,text='Değişikliklerden önce yedeklenir. Müziğin ve kararların sende kalır.',style='Muted.TLabel').pack(anchor='w',pady=4)
 
     def build_playlists(self):
-        f=self.tabs['Playlist’ler'];bar=ttk.Frame(f);bar.pack(fill='x')
-        self.playlist_filter=tk.StringVar();self.playlist_filter_entry=ttk.Entry(bar,textvariable=self.playlist_filter,width=24);self.playlist_filter_entry.pack(side='left',padx=4)
+        f=self.tabs['Playlist’ler']
+        section(f,'Kütüphane','Playlistlerini bul, filtrele ve tek yerden yönet.',pady=(0,5))
+        filters=ttk.Frame(f,style='TFrame',padding=(10,8));filters.pack(fill='x',pady=(0,5))
+        fields=ttk.Frame(filters);fields.pack(fill='x')
+        self.playlist_filter=tk.StringVar()
+        self.playlist_filter_entry=labeled_control(
+            fields,'PLAYLIST ARA',lambda parent:ttk.Entry(parent,textvariable=self.playlist_filter,width=29),
+            expand=True)
         self.playlist_filter_entry.bind('<Escape>',lambda event:self.playlist_filter.set(''))
         self.playlist_filter_entry.bind('<Control-a>',lambda event:(self.playlist_filter_entry.select_range(0,'end'),'break')[-1])
         self.playlist_sort=tk.StringVar(value='Spotify sırası')
-        sort=ttk.Combobox(bar,textvariable=self.playlist_sort,state='readonly',width=16,values=['Spotify sırası','Ad (A-Z)','Parça sayısı','Son açılan','Sabitleme']);sort.pack(side='left',padx=4)
+        sort=labeled_control(fields,'SIRALAMA',lambda parent:ttk.Combobox(
+            parent,textvariable=self.playlist_sort,state='readonly',width=18,
+            values=['Spotify sırası','Ad (A-Z)','Parça sayısı','Son açılan','Sabitleme']))
         sort.bind('<<ComboboxSelected>>',lambda e:self.render_playlists())
         self.favorites_only=tk.BooleanVar(value=False)
-        ttk.Checkbutton(bar,text='Sabitlediklerim',variable=self.favorites_only,command=self.render_playlists).pack(side='left',padx=4)
+        ttk.Checkbutton(fields,text='Yalnız sabitlediklerim',variable=self.favorites_only,
+                        command=self.render_playlists).pack(side='left',padx=(0,12),pady=(18,0))
         self.playlist_filter.trace_add('write',lambda *a:self.render_playlists())
-        self.buttons(bar,[('Yeni liste',self.create_playlist),('Ad / Açıklama',self.edit_playlist),('Kapak yükle',self.cover),('Sabitle',self.toggle_favorite),('Kopyala',self.copy_playlist),('Yedekle',self.backup_selected)])
-        filters=ttk.Frame(f);filters.pack(fill='x',pady=(2,0))
+        more=ttk.Frame(filters);more.pack(fill='x',pady=(4,0))
         self.playlist_scope=tk.StringVar(value='Tüm listeler')
-        scope=ttk.Combobox(filters,textvariable=self.playlist_scope,state='readonly',width=18,values=['Tüm listeler','Sahip olduklarım','Ortak çalışılan']);scope.pack(side='left',padx=4)
+        scope=labeled_control(more,'KAPSAM',lambda parent:ttk.Combobox(
+            parent,textvariable=self.playlist_scope,state='readonly',width=20,
+            values=['Tüm listeler','Sahip olduklarım','Ortak çalışılan']))
         scope.bind('<<ComboboxSelected>>',lambda e:self.render_playlists())
         self.playlist_category_filter=tk.StringVar(value='Tüm kategoriler')
-        category=ttk.Combobox(filters,textvariable=self.playlist_category_filter,state='readonly',width=18,values=['Tüm kategoriler']+list(CATEGORIES));category.pack(side='left',padx=4)
+        category=labeled_control(more,'KATEGORİ',lambda parent:ttk.Combobox(
+            parent,textvariable=self.playlist_category_filter,state='readonly',width=21,
+            values=['Tüm kategoriler']+list(CATEGORIES)))
         category.bind('<<ComboboxSelected>>',lambda e:self.render_playlists())
-        ttk.Button(filters,text='Filtreleri sıfırla',command=lambda:self.safe(self.reset_playlist_filters)).pack(side='left',padx=6)
+        ttk.Button(more,text='Filtreleri sıfırla',style='Quiet.TButton',
+                   command=lambda:self.safe(self.reset_playlist_filters)).pack(
+                       side='left',padx=5,pady=(17,0))
+        actions=ttk.Frame(f);actions.pack(fill='x',pady=(0,3))
+        self.buttons(actions,[('Yeni liste',self.create_playlist),('Ad / Açıklama',self.edit_playlist),
+                              ('Kapak yükle',self.cover),('Sabitle',self.toggle_favorite),
+                              ('Kopyala',self.copy_playlist),('Yedekle',self.backup_selected)])
         self.playlist_summary=tk.StringVar(value='Playlist seçin veya Spotify’a bağlanın.')
-        ttk.Label(f,textvariable=self.playlist_summary,style='Muted.TLabel').pack(anchor='w',padx=4)
-        self.playlist_tree=self.tree(f,[('name','Playlist',245),('count','Parça',65),('owner','Sahip',130),('category','Beklenen kategori',120),('folder','Klasör',120),('note','Not',220)])
+        ttk.Label(f,textvariable=self.playlist_summary,style='Muted.TLabel').pack(anchor='w',padx=5,pady=(1,3))
+        self.playlist_tree=self.tree(f,[('name','Playlist',245),('count','Parça',65),
+            ('owner','Sahip',130),('category','Beklenen kategori',120),('folder','Klasör',120),('note','Not',220)])
         self.playlist_tree.bind('<Double-1>',lambda e:self.safe(self.load_selected))
         self.playlist_tree.bind('<Control-f>',lambda e:(self.playlist_filter_entry.focus_set(),'break')[-1])
-        bar=ttk.Frame(f);bar.pack(fill='x')
-        self.buttons(bar,[('Parçaları aç',self.load_selected),('Yerel not / klasör',self.playlist_note),('Dışa aktar',lambda:self.export_tracks(self.loaded_tracks)),('Spotify’da aç',self.open_playlist)])
-        self.track_filter=tk.StringVar();self.track_filter_entry=ttk.Entry(bar,textvariable=self.track_filter,width=22);self.track_filter_entry.pack(side='left',padx=5)
+        section(f,'Parçalar','Seçili playlistin parçaları ve güvenli düzenleme araçları.',pady=(7,2))
+        row=ttk.Frame(f);row.pack(fill='x')
+        self.buttons(row,[('Parçaları aç',self.load_selected),('Yerel not / klasör',self.playlist_note),
+                          ('Dışa aktar',lambda:self.export_tracks(self.loaded_tracks)),
+                          ('Spotify’da aç',self.open_playlist)])
+        selector=ttk.Frame(f);selector.pack(fill='x',pady=(4,2))
+        self.track_filter=tk.StringVar()
+        self.track_filter_entry=labeled_control(selector,'PARÇA ARA',lambda parent:ttk.Entry(
+            parent,textvariable=self.track_filter,width=28),expand=True)
         self.track_filter_entry.bind('<Escape>',lambda event:self.track_filter.set(''))
         self.track_filter_entry.bind('<Control-a>',lambda event:(self.track_filter_entry.select_range(0,'end'),'break')[-1])
         self.track_filter.trace_add('write',lambda *a:self.render_tracks())
-        self.playlist_action_target=ttk.Combobox(bar,state='readonly',width=24);self.playlist_action_target.pack(side='left',padx=4)
-        self.buttons(bar,[('Seçileni kopyala',lambda:self.transfer_selected(False)),('Seçileni taşı',lambda:self.transfer_selected(True))])
+        self.playlist_action_target=labeled_control(selector,'HEDEF PLAYLIST',lambda parent:ttk.Combobox(
+            parent,state='readonly',width=28))
+        transfer=ttk.Frame(f);transfer.pack(fill='x',pady=(0,2))
+        self.buttons(transfer,[('Seçileni kopyala',lambda:self.transfer_selected(False)),
+                               ('Seçileni taşı',lambda:self.transfer_selected(True))])
         editbar=ttk.Frame(f);editbar.pack(fill='x')
         self.track_selection_status=tk.StringVar(value='Parça seçilmedi')
-        ttk.Label(editbar,textvariable=self.track_selection_status,style='Muted.TLabel').pack(side='left',padx=4)
-        self.buttons(editbar,[('Tümünü seç',lambda:self.track_tree.selection_set(self.track_tree.get_children())),('Seçimi tersine çevir',self.invert_track_selection),('Seçimi kaldır',lambda:self.track_tree.selection_remove(self.track_tree.selection())),('Seçimi çıkar',self.remove_selected_tracks),('Yukarı taşı',lambda:self.move_selected_tracks(-1)),('Aşağı taşı',lambda:self.move_selected_tracks(1)),('Seçimi dışa aktar',self.export_selected_tracks)])
-        self.track_tree=self.tree(f,[('position','#',55),('name','Şarkı',250),('artist','Sanatçı',200),('album','Albüm',180),('duration','Süre',75),('category','Kategori',100),('tags','Etiketler',150),('availability','Erişim',115)])
+        ttk.Label(editbar,textvariable=self.track_selection_status,style='Muted.TLabel').pack(
+            anchor='w',padx=4,pady=(2,0))
+        self.buttons(editbar,[('Tümünü seç',lambda:self.track_tree.selection_set(self.track_tree.get_children())),
+                              ('Seçimi tersine çevir',self.invert_track_selection),
+                              ('Seçimi kaldır',lambda:self.track_tree.selection_remove(self.track_tree.selection())),
+                              ('Seçimi çıkar',self.remove_selected_tracks),
+                              ('Yukarı taşı',lambda:self.move_selected_tracks(-1)),
+                              ('Aşağı taşı',lambda:self.move_selected_tracks(1)),
+                              ('Seçimi dışa aktar',self.export_selected_tracks)])
+        self.track_tree=self.tree(f,[('position','#',55),('name','Şarkı',250),
+            ('artist','Sanatçı',200),('album','Albüm',180),('duration','Süre',75),
+            ('category','Kategori',100),('tags','Etiketler',150),('availability','Erişim',115)])
         self.track_tree.bind('<<TreeviewSelect>>',lambda e:self.update_track_selection())
         self.track_tree.bind('<Double-1>',lambda e:self.safe(self.open_track))
         self.track_tree.bind('<Control-f>',lambda e:(self.track_filter_entry.focus_set(),'break')[-1])
