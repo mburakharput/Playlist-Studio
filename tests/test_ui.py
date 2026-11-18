@@ -471,6 +471,23 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(a.queue_window.master,a.notebook)
         a.queue_window.destroy()
 
+    def test_open_playlist_link_stays_in_app(self):
+        a=self.app
+        a.set_playlists([{'id':'playlist123','name':'Demo'}])
+        a.playlist_tree.selection_set('0')
+        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+            a.open_playlist()
+        self.assertEqual(a._inline_panel.master,a.notebook)
+        entries=[]
+        def gather(widget):
+            for child in widget.winfo_children():
+                if isinstance(child,__import__('tkinter').ttk.Entry):entries.append(child)
+                gather(child)
+        gather(a._inline_panel)
+        self.assertTrue(any('open.spotify.com/playlist/playlist123' in entry.get()
+                            for entry in entries))
+        a._inline_panel.destroy()
+
     def test_playlist_note_uses_embedded_panel(self):
         a=self.app
         a.set_playlists([{'id':'demo','name':'Demo'}])
