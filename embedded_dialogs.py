@@ -245,13 +245,19 @@ class _FileDialog:
             if not candidate.is_absolute():
                 candidate = folder[0]/candidate
             suffix = kwargs.get('defaultextension', '')
+            allowed_suffixes = []
             if save and filetypes:
                 for pattern in patterns_for_type():
                     if pattern.startswith('*.') and '*' not in pattern[2:] and '?' not in pattern:
-                        suffix = pattern[1:]
-                        break
+                        allowed_suffixes.append(pattern[1:].lower())
+                if allowed_suffixes:
+                    suffix = allowed_suffixes[0]
             if save and suffix and not candidate.suffix:
                 candidate = candidate.with_suffix(suffix)
+            if save and allowed_suffixes and candidate.suffix.lower() not in allowed_suffixes:
+                notice.set('Dosya uzantısı seçilen türle uyuşmuyor. '
+                           'Dosya adını veya dosya türünü değiştirin.')
+                return
             if not save and (not candidate.is_file()):
                 notice.set('Dosya bulunamadı: '+str(candidate))
                 return
