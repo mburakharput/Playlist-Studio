@@ -220,3 +220,7 @@ Arka plan işi başarıyla bitse bile sonuçları ekrana uygulayan `done` geri �
 ## Hesap değişimi sırasında sonuç ve sahiplik güvenliği
 
 Arka plan işlemi Spotify hesabı A için başladıktan sonra sonucu arayüzde uygulanmadan hesap B'ye geçilmişse, sonuç geri çağrısı durdurulur; yeni hesabın görünümüne veya verilerine eski sonuç yazılmaz ve işlem yanlışlıkla **Tamamlandı** sayılmaz. **Sahip olduklarım** filtresi, yalnızca sahiplik kimliği bağlı kullanıcıyla eşleşen playlist'leri gösterir; Spotify yanıtında sahip bilgisi bulunmayanlar yanlışlıkla kullanıcıya aitmiş gibi listelenmez. Bu davranışlar gerçek hesap veya Spotify verisini değiştirmeyen regresyon testleriyle korunur.
+
+## Hedef doğrulaması ve geç gelen sonuçların engellenmesi
+
+Playlist hedef kutusunda seçili satırın görüntülenen adı ve Spotify kimliği, güncel katalogdaki aynı kayıtla uyuşmuyorsa işlem başlatılmaz; hedefin yeniden seçilmesi istenir. Arka plan işi tamamlandıktan sonra uygulama kapanışa geçtiyse, henüz işlenmemiş arayüz sonuç geri çağrıları uygulanmaz ve yanlış **Tamamlandı** bildirimi üretilmez. Hesap değiştirme kontrolü de korunur. `tests/test_ui.py` ve `tests/test_queue_shutdown_safety.py` bu senaryoları sentetik verilerle doğrular.
