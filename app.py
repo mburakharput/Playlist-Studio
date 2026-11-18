@@ -974,10 +974,19 @@ class App(QueueController, PlaylistViewController):
 
     def logout(self):
         if self.active or not self.jobs.empty():raise ValueError('Önce işlemleri tamamlayın.')
-        self.api.vault.clear();self.api.session={};self.api.user_id=None;self.account_text.set('Bağlantı kapalı · Yerel hesap: '+self.store.account)
+        self.api.vault.clear();self.api.session={};self.api.user_id=None
+        self.account_text.set('Bağlantı kapalı · Yerel hesap: '+self.store.account)
         self.connect_button.configure(text='Spotify’a bağlan',state='normal')
         self.onboarding_text.set('Spotify’a bağlanarak listelerini yükle; istersen bağlantı olmadan yerel çalışmalarını sürdür.')
         self.onboarding_button.configure(text='Spotify’a bağlan',state='normal')
+        # Hide stale Spotify views without deleting the local catalog or labels.
+        self.playlists=[];self.playlist_view=[];self.loaded_tracks=[];self.loaded_pid=None
+        self.loaded_entry_count=0
+        self.render_playlists();self.render_tracks()
+        for box in (self.import_target,self.transfer_target,self.playlist_action_target):
+            box.configure(values=());box.set('')
+        for box in (self.compare_sources,self.rule_sources):
+            box.delete(0,'end')
 
     def close_for_update(self):
         if self.active or not self.jobs.empty() or self.closing:
