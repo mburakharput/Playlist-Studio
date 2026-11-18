@@ -105,3 +105,11 @@ Kullanıcının son bildirimine göre önceki tam yerel Windows test paketi baş
 ## Tek pencere seçim korumaları — 18 Kasım 2026
 
 Son kullanıcı bildirimine göre önceki Windows yerel test turu başarılıydı. Yeni geliştirme paketinde, uygulama içi dosya kaydetme alanı seçilen dosya biçimiyle uyuşmayan açık uzantıları reddeder (örneğin Excel seçiliyken `.csv` adı). Eksik uzantılar seçilen biçime göre tamamlanır. Kayıtlı çalışma ve otomatik rapor seçimlerinde yalnızca tek, güncel satır kabul edilir; yanlış veya eksik seçimle işlem başlatılmaz. `tests/test_ui.py` dosyasına bu davranışlar için regresyon senaryoları eklenmiştir. **Bu paketin yeni Windows testleri henüz çalıştırılmadı;** kurulu uygulama, kişisel veri ve sürüm yayını değiştirilmedi.
+
+## Tek pencere kapanış ve küçük ekran kalite paketi — 18 Kasım 2026
+
+- Gömülü bilgi/onay alanları yalnızca ait oldukları canlı Tk kök penceresinde açılabilir; başka köke yanlışlıkla bağlanmaz.
+- İşlem Merkezi'nin Duraklat/Devam et ve İptal düğmeleri üst satırda; Bekleyenleri temizle ayrı tam genişlik satırındadır. Dar ekranlarda yatay taşma riski azaltılır.
+- Uygulama normal şekilde kapatıldığında gömülü iletişim sistemindeki aktif pencere referansı bırakılır; yeni bir çalışma alanının bağlantısı yanlışlıkla koparılmaz.
+- tests/test_ui.py içine çapraz pencere, kapanış bağlantısı ve düğme yerleşimi regresyonları eklendi.
+- Son yerel Windows paketi kullanıcının bildirimine göre bu geliştirmelerden önce başarılıydı. Bu paket henüz Windows üzerinde yeniden test edilmedi. Kurulu uygulama ve gerçek Spotify kayıtları değiştirilmedi.
