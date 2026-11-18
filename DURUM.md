@@ -143,3 +143,7 @@ Son kullanıcı raporunda önceki tam Windows test paketi başarılıydı. Bu tu
 - Ayarlar: Spotify bağlantısı, güncelleme ve gizlilik bölümleri ortak tasarım sistemiyle gruplandı. Client ID ve oturum butonları korunuyor.
 - tests/test_ui.py içine 3 yeni regresyon testi eklendi: beş sayfadaki mevcut denetimler, altı kural alanı ve içe aktarma arama bağları.
 - Bu görsel düzenleme paketi henüz gerçek Windows testinden geçmedi. main/release ve kişisel veriler değişmedi.
+
+## Premium arayüz regresyon düzeltmesi — 18 Kasım 2026
+
+Kullanıcı Windows testinde 214 testten uygulama arayüzündeki 80 testin aynı App.backup_selected AttributeError ile başlamadığını bildirdi. Neden: premium ekran düzenlemesi sırasında bazı build_* yöntemleri değiştirilirken aralarında kalan 47 işlevsel App metodu kazara silinmişti. Çalışan cc2e420 sürümündeki bütün işlevsel metotlar geri alındı; yeni premium beş menü yerleşimi korundu. tests/test_app_handlers.py her işlev grubunun metot bütünlüğünü Tk açmadan denetliyor. SQLite kilit uyarıları test hazırlığı başarısız kaldığı için geçici test verileriyle ilgili; kullanıcı verileri değiştirilmedi. Düzeltmenin Windows regresyon sonucu bekleniyor.
