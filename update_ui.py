@@ -1,7 +1,7 @@
 """Main-menu update checks, quiet startup checks and safe install handoff."""
 import queue,threading
 
-def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_delay_ms=5000):
+def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_delay_ms=5000,button_parent=None):
     import tkinter as tk
     from tkinter import ttk, messagebox as tk_messagebox
     from embedded_dialogs import messagebox as inline_messagebox, app_for_root
@@ -12,7 +12,7 @@ def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_de
     events=queue.Queue();state=dict(busy=False,alive=True,item=None,announced=set());timers=set()
     # The owning Playlist Studio window packs this button only in Settings.
     # Never create a Tk menu bar: it breaks the dark, unified desktop shell.
-    button=ttk.Button(root,text='Güncellemeleri kontrol et')
+    button=ttk.Button(button_parent if button_parent is not None else root,text='Güncellemeleri kontrol et')
     def schedule(delay,fn):
         if not state['alive']:return
         handle=None
