@@ -619,6 +619,25 @@ class DesktopTests(unittest.TestCase):
         second.destroy()
         self.assertEqual(len(a.notebook.tabs()),8)
 
+    def test_inline_replacement_respects_current_base_tab(self):
+        a=self.app
+        a.notebook.select(a.tabs['Playlist’ler'])
+        first=a.open_inline_panel('İlk işlem')
+        a.notebook.select(a.tabs['Ayarlar'])
+        second=a.open_inline_panel('İkinci işlem')
+        self.assertFalse(first.winfo_exists())
+        self.assertEqual(a.notebook.select(),str(second))
+        second.destroy()
+        self.assertEqual(a.notebook.select(),str(a.tabs['Ayarlar']))
+        self.assertEqual(len(a.notebook.tabs()),8)
+
+    def test_navigation_changed_ignores_missing_notebook_selection(self):
+        a=self.app
+        prior=a.page_title.get()
+        with patch.object(a.notebook,'select',return_value=''):
+            a.navigation_changed()
+        self.assertEqual(a.page_title.get(),prior)
+
     def test_declined_skipped_rows_keep_existing_import_workspace(self):
         a=self.app
         a.paste_text()
