@@ -147,3 +147,7 @@ Son kullanıcı raporunda önceki tam Windows test paketi başarılıydı. Bu tu
 ## Premium arayüz regresyon düzeltmesi — 18 Kasım 2026
 
 Kullanıcı Windows testinde 214 testten uygulama arayüzündeki 80 testin aynı App.backup_selected AttributeError ile başlamadığını bildirdi. Neden: premium ekran düzenlemesi sırasında bazı build_* yöntemleri değiştirilirken aralarında kalan 47 işlevsel App metodu kazara silinmişti. Çalışan cc2e420 sürümündeki bütün işlevsel metotlar geri alındı; yeni premium beş menü yerleşimi korundu. tests/test_app_handlers.py her işlev grubunun metot bütünlüğünü Tk açmadan denetliyor. SQLite kilit uyarıları test hazırlığı başarısız kaldığı için geçici test verileriyle ilgili; kullanıcı verileri değiştirilmedi. Düzeltmenin Windows regresyon sonucu bekleniyor.
+
+## Premium kontrol ve kaydırma rötuşu — 18 Kasım 2026
+
+Kullanıcı örnek veri modundaki Playlist’ler ekranında eski tip açılır listeler, kalın ok düğmeli kaydırma çubukları ve kısa pencerelerde altta taşan parça işlemlerini bildirdi. ui.py ortak TCombobox görünümü (odak, kenarlık, seçili öğe renkleri) düzenlendi; ttk.Scrollbar stilleri ok düğmeleri kaldırılarak inceltildi. app.py tablo kaydırma çubuklarını yalnız içerik taşıyorsa gösterir; Playlist’ler sayfası küçük pencere yüksekliğinde dikey kaydırılabilir. Var olan 90 App metodu ve Spotify iş mantığı korunmuştur. tests/test_ui.py içine iki yeni regresyon testi eklendi. Bu son UI paketi için gerçek Windows testi ve görsel onay beklenmektedir; main, kurulum ve kişisel veriler değiştirilmedi.
