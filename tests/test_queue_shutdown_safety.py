@@ -211,6 +211,28 @@ class QueueShutdownTests(unittest.TestCase):
                     App.submit(fake, 'new task', lambda: None, connected=False)
                 self.assertTrue(fake.jobs.empty())
 
+    def test_worker_completion_is_discarded_while_closing(self):
+        for field in ('closing','closed'):
+            with self.subTest(field=field):
+                jobs=queue.Queue()
+                received=[]
+                jobs.put(('Refresh catalog',lambda:'old data',received.append,'offline'))
+                jobs.put(None)
+                callbacks=[]
+                statuses=[]
+                fake=SimpleNamespace(jobs=jobs,active=False,active_title='',
+                                     api=SimpleNamespace(control=None),
+                                     store=SimpleNamespace(account='offline'),
+                                     status=SimpleNamespace(set=statuses.append),
+                                     post=callbacks.append,refresh_local=lambda:None,
+                                     closing=False,closed=False)
+                App.worker(fake)
+                setattr(fake,field,True)
+                callbacks[1]()
+                self.assertEqual(received,[])
+                self.assertNotIn('Tamamlandı: Refresh catalog',statuses)
+                self.assertEqual(jobs.unfinished_tasks,0)
+
     def test_worker_completion_rejects_account_switch_before_ui_callback(self):
         jobs=queue.Queue()
         jobs.put(('Load metadata',lambda:'old account data',
