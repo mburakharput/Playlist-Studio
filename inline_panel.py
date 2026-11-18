@@ -15,8 +15,11 @@ class InlinePanel(ttk.Frame):
         notebook.select(self)
         header = ttk.Frame(self)
         header.pack(fill='x', pady=(0, 9))
-        ttk.Label(header, text=title, style='Title.TLabel').pack(side='left')
-        ttk.Button(header, text='← Geri / Kapat', command=self.destroy).pack(side='right')
+        header.columnconfigure(0, weight=1)
+        ttk.Label(header, text=title, style='Title.TLabel',
+                  wraplength=440).grid(row=0, column=0, sticky='w', padx=(0, 8))
+        ttk.Button(header, text='← Geri / Kapat',
+                   command=self.destroy).grid(row=0, column=1, sticky='e')
         self.bind('<Escape>', lambda event: self.destroy())
 
     def destroy(self):
