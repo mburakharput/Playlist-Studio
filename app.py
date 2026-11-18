@@ -18,6 +18,7 @@ from library import Library, CATEGORIES, artists, unique, compare, duplicate_rep
 from ui import theme, Actions, Hero, Collection, BG, SURFACE, CARD, TEXT, MUTED, ACCENT
 from organizer import Organizer, PRESETS
 from queue_controller import QueueController
+from inline_panel import InlinePanel
 from playlist_view_controller import PlaylistViewController
 from edit_preview import removal_preview, move_preview
 
@@ -93,6 +94,15 @@ class App(QueueController, PlaylistViewController):
         import release_updater
         self.update_button=install_tk(root,CONFIG,release_updater,close_for_update=self.close_for_update,auto_check=getattr(sys,'frozen',False))
         self.worker_thread=threading.Thread(target=self.worker,daemon=True);self.worker_thread.start();self.drain_after=root.after(80,self.drain)
+
+    def open_inline_panel(self, title):
+        """Show operation content inside the main window, not a new window."""
+        existing=getattr(self,'_inline_panel',None)
+        if existing is not None and existing.winfo_exists():
+            existing.destroy()
+        panel=InlinePanel(self.notebook,title)
+        self._inline_panel=panel
+        return panel
 
     def safe(self, function):
         try:return function()
@@ -386,7 +396,7 @@ class App(QueueController, PlaylistViewController):
 
     def playlist_note(self):
         p=self.selected_playlist();meta=self.store.get('playlist-meta',p['id'],{})
-        w=tk.Toplevel(self.root);w.title('Yerel playlist tercihleri')
+        w=self.open_inline_panel('Yerel playlist tercihleri')
         vars={}
         for key,title in [('folder','Klasör'),('note','Not'),('category','Beklenen kategori')]:
             ttk.Label(w,text=title).pack(anchor='w',padx=12,pady=4);v=tk.StringVar(value=meta.get(key,'Belirsiz' if key=='category' else ''));vars[key]=v
@@ -424,7 +434,7 @@ class App(QueueController, PlaylistViewController):
             inputs,bad=parse_text(Path(path).read_text(encoding='utf-8-sig'));self.accept_import(inputs,bad);return
         table=read_table(path)
         if not table:raise ValueError('Dosya boş.')
-        w=tk.Toplevel(self.root);w.title('Sütun eşleme ve önizleme');w.geometry('720x450')
+        w=self.open_inline_panel('Sütun eşleme ve önizleme')
         headers=[str(v) or 'Sütun %s'%(i+1) for i,v in enumerate(table[0])];choices=['%s · %s'%(i+1,h) for i,h in enumerate(headers)]
         boxes=[]
         for title,aliases in [('Sanatçı',('artist','sanat','artist name')),('Şarkı',('title','track','sarki','şarkı')),('Spotify URI (isteğe bağlı)',('uri','spotify_uri'))]:
@@ -444,7 +454,7 @@ class App(QueueController, PlaylistViewController):
         self.new_workspace(inputs)
 
     def paste_text(self):
-        w=tk.Toplevel(self.root);w.title('Liste yapıştır');w.geometry('760x500')
+        w=self.open_inline_panel('Liste yapıştır')
         ttk.Label(w,text='Sanatçı - Şarkı satırları veya Spotify şarkı bağlantıları').pack(pady=8)
         text=tk.Text(w);text.pack(fill='both',expand=True,padx=10)
         def use():
@@ -460,7 +470,7 @@ class App(QueueController, PlaylistViewController):
     def choose_record(self, kind, title, callback):
         records=self.store.list(kind)
         if not records:raise ValueError('Kayıt yok.')
-        w=tk.Toplevel(self.root);w.title(title);w.geometry('700x380')
+        w=self.open_inline_panel(title)
         tree=self.tree(w,[('name','Kayıt',420),('date','Tarih (UTC)',220)])
         self.fill(tree,[(v.get('name') or v.get('playlist',{}).get('name') or k,d[:19]) for k,v,d in records])
         def choose():
@@ -525,7 +535,7 @@ class App(QueueController, PlaylistViewController):
         if not selection:raise ValueError('Bir sonuç seçin.')
         index=self.visible_results[int(selection[0])];work_id=self.workspace['id'];source=dict(self.results[index]['source'])
         def show(candidates):
-            w=tk.Toplevel(self.root);w.title('Alternatif kayıtlar');w.geometry('1000x460')
+            w=self.open_inline_panel('Alternatif kayıtlar')
             tree=self.tree(w,[('name','Şarkı',260),('artist','Sanatçı',220),('album','Albüm',250),('duration','Süre',80)])
             self.fill(tree,[(t.get('name',''),artists(t),(t.get('album') or {}).get('name',''),self.duration(t)) for t in candidates])
             def choose():
@@ -636,7 +646,7 @@ class App(QueueController, PlaylistViewController):
 
     def show_automatic_report(self,report):
         if report.get('account')!=self.store.account:raise ValueError('Bu rapor başka hesaba ait.')
-        w=tk.Toplevel(self.root);w.title('Otomatik ayrım · İncele ve hedef seç');w.geometry('1160x760');w.minsize(1000,660)
+        w=self.open_inline_panel('Otomatik ayrım · İncele ve hedef seç')
         content=ttk.Frame(w,padding=16);content.pack(fill='both',expand=True)
         name=next((p['name'] for p in self.playlists if p['id']==report['source']),'Kaynak playlist')
         ttk.Label(content,text=name,font=('Segoe UI',18,'bold')).pack(anchor='w')
@@ -759,7 +769,7 @@ class App(QueueController, PlaylistViewController):
         for t in unique(self.loaded_tracks):
             if counts[t['uri']]>1:lines.append('%s × %s — %s'%(counts[t['uri']],artists(t),t.get('name','')))
         for group in versions.values():lines.append('Olası farklı baskı: '+' / '.join(t.get('name','') for t in group))
-        w=tk.Toplevel(self.root);w.title('Temizlik önizlemesi');w.geometry('850x500');text=tk.Text(w,wrap='word');text.pack(fill='both',expand=True);text.insert('1.0','\n'.join(lines));text.configure(state='disabled')
+        w=self.open_inline_panel('Temizlik önizlemesi');text=tk.Text(w,wrap='word');text.pack(fill='both',expand=True);text.insert('1.0','\n'.join(lines));text.configure(state='disabled')
         ttk.Button(w,text='Aynı URI tekrarları olmadan yeni liste oluştur',command=lambda:self.safe(lambda:self.new_result_playlist(unique(self.loaded_tracks)))).pack(pady=10)
         def clean():
             pid=self.loaded_pid
