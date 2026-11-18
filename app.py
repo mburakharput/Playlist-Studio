@@ -225,6 +225,7 @@ class App(QueueController, PlaylistViewController):
             for text in values:box.insert('end',text)
             for selected_id in selected_ids:
                 if selected_id in indexes:box.selection_set(indexes[selected_id])
+        self.update_compare_selection_text()
 
     def selected_playlist(self):
         selected=self.playlist_tree.selection()
