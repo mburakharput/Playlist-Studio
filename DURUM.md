@@ -121,3 +121,7 @@ Son kullanıcı bildirimine göre önceki Windows yerel test turu başarılıyd�
 - İşlem Merkezi'nde yinelenen ikinci başlık ve mükerrer Escape ataması kaldırıldı; gömülü panelin Geri/Kapat düğmesi ve Escape bağlaması korunuyor.
 - tests/test_ui.py içinde yeni sekmeye dönüş, geçersiz gezinme ve tek başlık davranışları doğrulanıyor.
 - Önceki hedeflenmiş Windows testi kullanıcı bildirimine göre başarılıydı. Bu paketin tam Windows regresyonu henüz çalıştırılmadı; main, yayınlar ve kişisel veriler değiştirilmedi.
+
+## Yayın öncesi güncelleyici dayanıklılığı — 18 Kasım 2026
+
+Son kullanıcı raporunda önceki tam Windows test paketi başarılıydı. Bu turda güncelleyici, bozuk ama uygulama önekiyle başlayan yayın etiketlerini atlayarak geçerli sürüm keşfine devam edecek şekilde düzenlendi. Geçersiz/boş/aralık dışı HTTPS portları standart UpdateError ile reddediliyor; imzalı manifest ve dosya bütünlüğü kuralları değiştirilmedi. update_tests/test_updates.py içine iki regresyon testi eklendi. Kaynak dosya ve belge temizliği için geniş kapsamlı silme yapılmadı; önce tam dosya envanteri gerekir. Bu yeni güncelleme paketi henüz Windows'ta doğrulanmadı; main dalına birleştirme/yayın yapılmadı.
