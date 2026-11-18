@@ -224,3 +224,7 @@ Arka plan işlemi Spotify hesabı A için başladıktan sonra sonucu arayüzde u
 ## Hedef doğrulaması ve geç gelen sonuçların engellenmesi
 
 Playlist hedef kutusunda seçili satırın görüntülenen adı ve Spotify kimliği, güncel katalogdaki aynı kayıtla uyuşmuyorsa işlem başlatılmaz; hedefin yeniden seçilmesi istenir. Arka plan işi tamamlandıktan sonra uygulama kapanışa geçtiyse, henüz işlenmemiş arayüz sonuç geri çağrıları uygulanmaz ve yanlış **Tamamlandı** bildirimi üretilmez. Hesap değiştirme kontrolü de korunur. `tests/test_ui.py` ve `tests/test_queue_shutdown_safety.py` bu senaryoları sentetik verilerle doğrular.
+
+## Playlist kataloğu doğrulaması ve oturumdan çıkış
+
+Spotify'dan dönen playlist kataloğu **ekran veya yerel katalog değiştirilmeden önce** doğrulanır. Yinelenen Spotify kimlikleri, kimliği veya adı eksik/geçersiz kayıtlar reddedilir; mevcut katalog ve hedef seçimleri korunur. Boş katalog geçerlidir. Spotify oturumu kapatıldığında eski playlist ve parça tabloları ile hedef/kaynak seçim kutuları temizlenir; **yerel katalog, etiketler ve kişisel veritabanı silinmez**. Bu davranışlar `tests/test_ui.py` dosyasında sentetik kayıtlarla sınanır.
