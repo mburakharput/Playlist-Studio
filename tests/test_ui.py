@@ -818,6 +818,37 @@ class DesktopTests(unittest.TestCase):
             self.assertTrue(a.result_status.get()=='Kontrol et')
         self.assertTrue(a.import_target.winfo_exists())
 
+    def test_premium_scrollbars_hide_when_unneeded_and_restore_for_overflow(self):
+        a=self.app
+        tree=a.playlist_tree
+        self.root.update_idletasks()
+        scrollbars=[widget for widget in tree.master.winfo_children()
+                    if isinstance(widget,__import__('tkinter').ttk.Scrollbar)]
+        self.assertEqual(len(scrollbars),2)
+        vertical=next(widget for widget in scrollbars
+                      if str(widget.cget('orient'))=='vertical')
+        command=tree.cget('yscrollcommand')
+        self.root.tk.call(command,'0.0','1.0')
+        self.assertEqual(vertical.winfo_manager(),'')
+        self.root.tk.call(command,'0.2','0.6')
+        self.assertEqual(vertical.winfo_manager(),'grid')
+        self.assertFalse(any('uparrow' in repr(self.app.style.layout('Vertical.TScrollbar'))
+                             or 'downarrow' in repr(self.app.style.layout('Vertical.TScrollbar'))
+                             for _ in (0,)))
+
+    def test_playlist_has_scrollable_content_for_short_viewports(self):
+        a=self.app
+        tab=a.tabs['Playlist’ler']
+        canvases=[child for frame in tab.winfo_children()
+                  for child in frame.winfo_children()
+                  if isinstance(child,tk.Canvas)]
+        self.assertEqual(len(canvases),1)
+        canvas=canvases[0]
+        self.root.update_idletasks()
+        self.assertTrue(canvas.find_all())
+        self.assertTrue(a.playlist_tree.winfo_exists())
+        self.assertTrue(a.track_tree.winfo_exists())
+
     def test_premium_playlist_sections_keep_all_working_controls(self):
         a=self.app
         def labels(widget):
