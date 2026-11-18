@@ -104,13 +104,11 @@ class QueueController:
         if existing is not None:
             try:
                 if existing.winfo_exists():
-                    existing.deiconify()
-                    existing.lift()
-                    existing.focus_force()
+                    self.notebook.select(existing)
+                    existing.focus_set()
                     return
             except tk.TclError:pass
-        window=tk.Toplevel(self.root);self.queue_window=window
-        window.title('İşlem Merkezi');window.geometry('560x420');window.transient(self.root)
+        window=self.open_inline_panel('İşlem Merkezi');self.queue_window=window
         window.bind('<Escape>',lambda event:window.destroy())
         header=ttk.Frame(window,padding=(16,14));header.pack(fill='x')
         ttk.Label(header,text='İşlem Merkezi',style='Title.TLabel').pack(anchor='w')
