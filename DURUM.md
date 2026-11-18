@@ -125,3 +125,11 @@ Son kullanıcı bildirimine göre önceki Windows yerel test turu başarılıyd�
 ## Yayın öncesi güncelleyici dayanıklılığı — 18 Kasım 2026
 
 Son kullanıcı raporunda önceki tam Windows test paketi başarılıydı. Bu turda güncelleyici, bozuk ama uygulama önekiyle başlayan yayın etiketlerini atlayarak geçerli sürüm keşfine devam edecek şekilde düzenlendi. Geçersiz/boş/aralık dışı HTTPS portları standart UpdateError ile reddediliyor; imzalı manifest ve dosya bütünlüğü kuralları değiştirilmedi. update_tests/test_updates.py içine iki regresyon testi eklendi. Kaynak dosya ve belge temizliği için geniş kapsamlı silme yapılmadı; önce tam dosya envanteri gerekir. Bu yeni güncelleme paketi henüz Windows'ta doğrulanmadı; main dalına birleştirme/yayın yapılmadı.
+
+## Premium arayüz: ortak tasarım + ilk üç ekran (18 Kasım 2026)
+
+- ui.py: ortak Section/Hint/Field/CardTitle metin stilleri, Quiet yardımcı buton stili, section ve labeled_control yardımcıları eklendi.
+- Playlist’ler: Kütüphane ve Parçalar bölümleri ayrıldı. Arama, sıralama, kapsam, kategori ve hedef playlist alanları kalıcı etiketlerle gruplandı. Liste/şarkı işlemleri aynı işlevleri çağırmaya devam eder.
+- Karşılaştır: kaynak seçimi kartı, kaynak sayacı, işlem türü etiketi ve sonuç açıklaması eklendi. Sayaç katalog yenilemesinde de güncellenir.
+- Ana Sayfa: özet ve çalışma alanı bölümleri ortak stile getirildi; bağlantı aktifken ikinci devre dışı Spotify düğmesi gizlenir, oturum kapatılınca geri gelir.
+- tests/test_ui.py içine üç yeni işlevsel arayüz regresyonu eklendi. Bu premium paket Windows ortamında henüz test edilmedi; CI/kurulum/yayın yapılmadı. Kalan menüler sonraki tasarım paketinin kapsamındadır.
