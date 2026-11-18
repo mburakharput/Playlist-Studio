@@ -506,16 +506,28 @@ class DesktopTests(unittest.TestCase):
                 return None
             listing=find_listbox(panel)
             self.assertIsNotNone(listing)
+            # Synthetic key events are not reliably delivered to a withdrawn
+            # Tk root on Windows. Verify shortcuts, then activate via the
+            # equivalent visible control to complete the modal test.
             self.assertTrue(listing.bind('<Return>'))
             self.assertTrue(listing.bind('<Double-1>'))
             names=[listing.get(i) for i in range(listing.size())]
             index=next(i for i,name in enumerate(names) if 'keyboard.csv' in name)
             listing.selection_set(index)
-            listing.event_generate('<Return>')
+            self.click_embedded_button('Seçilen klasöre gir / Dosyayı seç')
+            self.click_embedded_button('Aç')
+        def cancel_if_stuck():
+            panel=getattr(self.app,'_inline_panel',None)
+            if panel is not None and panel.winfo_exists():
+                self.click_embedded_button('Vazgeç')
         self.root.after(30,choose)
-        with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
-            selected=filedialog.askopenfilename(initialdir=self.tmp.name,
-                                                filetypes=[('CSV','*.csv')])
+        watchdog=self.root.after(1200,cancel_if_stuck)
+        try:
+            with patch('tkinter.Toplevel',side_effect=AssertionError('New window opened')):
+                selected=filedialog.askopenfilename(initialdir=self.tmp.name,
+                                                    filetypes=[('CSV','*.csv')])
+        finally:
+            self.root.after_cancel(watchdog)
         self.assertEqual(Path(selected),source)
         self.assertEqual(len(self.app.notebook.tabs()),8)
 
