@@ -222,7 +222,7 @@ class _FileDialog:
                 _label, path, is_dir = items[selected[0]]
                 if not is_dir:
                     pathname.set(path.name)
-        def activate(event=None):
+        def activate(event=None, complete_file=False):
             selected = listing.curselection()
             if not selected:
                 return
@@ -233,6 +233,8 @@ class _FileDialog:
                 refresh()
             else:
                 pathname.set(path.name)
+                if complete_file:
+                    finish(True)
         def finish(ok):
             if not ok:
                 completed.set(True)
@@ -284,7 +286,8 @@ class _FileDialog:
         if type_names:
             types.bind('<<ComboboxSelected>>',lambda event:refresh())
         listing.bind('<<ListboxSelect>>',highlight)
-        listing.bind('<Double-1>', activate)
+        listing.bind('<Double-1>',lambda event:activate(event,complete_file=True))
+        listing.bind('<Return>',lambda event:activate(event,complete_file=True))
         ttk.Button(area, text='Seçilen klasöre gir / Dosyayı seç', command=activate).pack(anchor='w')
         row = ttk.Frame(area)
         row.pack(anchor='e', pady=5)
