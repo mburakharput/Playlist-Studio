@@ -59,16 +59,35 @@ def theme(root):
     s.map('Active.Nav.TButton',background=[('active','#214d39')])
     s.configure('TEntry',fieldbackground=CARD,foreground=TEXT,insertcolor=ACCENT,bordercolor=LINE,lightcolor=LINE,darkcolor=LINE,padding=9)
     s.map('TEntry',bordercolor=[('focus',ACCENT)])
-    s.configure('TCombobox',fieldbackground=CARD,background=CARD,foreground=TEXT,arrowcolor=ACCENT,padding=8,bordercolor=LINE)
-    s.map('TCombobox',fieldbackground=[('readonly',CARD)],foreground=[('readonly',TEXT)],selectbackground=[('readonly',CARD)],selectforeground=[('readonly',TEXT)],background=[('active',HOVER)])
+    s.configure('TCombobox',fieldbackground=CARD,background=CARD,foreground=TEXT,
+                arrowcolor=MUTED,arrowsize=13,padding=(12,9),borderwidth=1,
+                bordercolor=LINE,lightcolor=LINE,darkcolor=LINE,relief='flat')
+    s.map('TCombobox',fieldbackground=[('readonly',CARD),('focus',HOVER)],
+          foreground=[('readonly',TEXT)],selectbackground=[('readonly',CARD)],
+          selectforeground=[('readonly',TEXT)],background=[('readonly',CARD),
+          ('active',HOVER)],arrowcolor=[('active',ACCENT),('focus',ACCENT)],
+          bordercolor=[('focus','#417b61'),('active','#3a6555')])
+    # The popdown is Tk's native listbox, but keeps the workspace palette.
+    root.option_add('*TCombobox*Listbox.selectBackground','#245b46')
+    root.option_add('*TCombobox*Listbox.selectForeground',TEXT)
+    root.option_add('*TCombobox*Listbox.font',('Segoe UI',10))
+    root.option_add('*TCombobox*Listbox.relief','flat')
     s.configure('Treeview',background=SURFACE,fieldbackground=SURFACE,foreground=TEXT,rowheight=39,font=('Segoe UI',10),borderwidth=0,bordercolor=SURFACE,lightcolor=SURFACE,darkcolor=SURFACE)
     s.map('Treeview',background=[('selected','#254b3b')],foreground=[('selected','#b5ffcf')])
     s.configure('Treeview.Heading',background=CARD,foreground=MUTED,font=('Segoe UI',9,'bold'),padding=(10,12),relief='flat')
     s.map('Treeview.Heading',background=[('active',HOVER)])
     s.configure('TNotebook',background=SURFACE,borderwidth=0,tabmargins=0,bordercolor=SURFACE,lightcolor=SURFACE,darkcolor=SURFACE)
     s.layout('TNotebook.Tab',[])
-    s.configure('Vertical.TScrollbar',background=LINE,troughcolor=SURFACE,arrowcolor=MUTED,borderwidth=0,bordercolor=SURFACE,lightcolor=LINE,darkcolor=LINE)
-    s.configure('Horizontal.TScrollbar',background=LINE,troughcolor=SURFACE,arrowcolor=MUTED,borderwidth=0,bordercolor=SURFACE,lightcolor=LINE,darkcolor=LINE)
+    # Slender scrollbars: no bulky Windows-style up/down arrow buttons.
+    for orientation, axis in (('Vertical','ns'),('Horizontal','we')):
+        name=orientation+'.TScrollbar'
+        s.layout(name,[(orientation+'.Scrollbar.trough',{'sticky':axis,
+            'children':[(orientation+'.Scrollbar.thumb',
+                        {'expand':'1','sticky':axis})]})])
+        s.configure(name,background='#3b554d',troughcolor=SURFACE,
+                    borderwidth=0,relief='flat',width=9,
+                    bordercolor=SURFACE,lightcolor=SURFACE,darkcolor=SURFACE)
+        s.map(name,background=[('active','#649b80'),('pressed',ACCENT)])
     s.configure('TSeparator',background=LINE)
     return s
 
