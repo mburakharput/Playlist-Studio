@@ -144,9 +144,20 @@ class App(QueueController, PlaylistViewController):
         tree.tag_configure('slow',foreground='#cdb9ef');tree.tag_configure('moving',foreground=ACCENT)
         tree.tag_configure('missing',foreground='#efb7a1')
         for name,title,width in columns:tree.heading(name,text=title);tree.column(name,width=width,minwidth=70)
-        vs=ttk.Scrollbar(frame,orient='vertical',command=tree.yview);hs=ttk.Scrollbar(frame,orient='horizontal',command=tree.xview)
-        tree.configure(yscrollcommand=vs.set,xscrollcommand=hs.set)
-        tree.grid(row=0,column=0,sticky='nsew');vs.grid(row=0,column=1,sticky='ns');hs.grid(row=1,column=0,sticky='ew')
+        vs=ttk.Scrollbar(frame,orient='vertical',command=tree.yview)
+        hs=ttk.Scrollbar(frame,orient='horizontal',command=tree.xview)
+        tree.grid(row=0,column=0,sticky='nsew')
+        vs.grid(row=0,column=1,sticky='ns')
+        hs.grid(row=1,column=0,sticky='ew')
+        def update_scrollbar(bar, first, last):
+            bar.set(first,last)
+            # Keep the data area clean when all rows/columns already fit.
+            if float(first)<=0.0 and float(last)>=1.0:
+                if bar.winfo_manager():bar.grid_remove()
+            elif not bar.winfo_manager():
+                bar.grid()
+        tree.configure(yscrollcommand=lambda first,last:update_scrollbar(vs,first,last),
+                       xscrollcommand=lambda first,last:update_scrollbar(hs,first,last))
         frame.rowconfigure(0,weight=1);frame.columnconfigure(0,weight=1)
         tree.bind('<Control-a>',lambda e:(tree.selection_set(tree.get_children()),'break')[-1])
         return tree
