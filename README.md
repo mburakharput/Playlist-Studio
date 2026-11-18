@@ -240,3 +240,7 @@ Ayrı pencere yerine gömülü sayfa kullanımı ve bazı giriş/onay/dosya akı
 ## Tek pencere — dosya seçimi ve küçük ekran iyileştirmesi
 
 Uygulama içi dosya gezgininde **Dosya türü** seçicisi bulunur; CSV, Excel veya diğer desteklenen türler arasında geçiş yapılabilir. Dosya kaydedilirken adın uzantısı yoksa seçilen dosya türünün uzantısı kullanılır. Listeden dosyaya tek tıklama dosya adı alanını doldurur; klasöre girme işlemi mevcut güvenlik ve üzerine yazma onayıyla devam eder. Gömülü işlem sayfalarının uzun başlıkları satıra sığdırılır; **Geri / Kapat** düğmesi küçük ekranlarda sağda ayrı tutulur. Yeni Excel uzantısı regresyon testi `tests/test_ui.py` dosyasındadır.
+
+## Tek pencere — içe aktarma ve kayıt seçimi son kontrolleri
+
+İçe aktarmada geçersiz satırlar için çıkan **Devam edilsin mi?** onayı reddedilirse gömülü sütun eşleme/metin yapıştırma sayfası ve kullanıcının girdisi korunur; yeni çalışma oluşturulmaz. Kabul edilirse çalışma oluşturulur ve geçici panel kapanır. Kayıtlı çalışma ve rapor seçimi artık tek satırla sınırlıdır; Enter, çift tıklama veya Aç düğmesiyle çalışır. Gömülü dosya seçicide Enter/çift tıklama, klasörü açar veya dosyayı seçerek işlemi tamamlar. Bu arayüz akışlarının regresyonları `tests/test_ui.py` içinde bulunur. Tüm Windows paketi testleri bu değişikliklerden sonra ayrıca çalıştırılmalıdır.
