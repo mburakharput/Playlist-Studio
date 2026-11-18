@@ -97,20 +97,67 @@ def _dismiss(area, temporary):
 
 
 class _MessageBox:
-    def _notify(self, title, message, parent=None, **kwargs):
-        area, temporary = _dialog_area(title, message, parent=parent)
-        ttk.Button(area, text='Kapat', command=lambda: _dismiss(area, temporary)).pack(anchor='e')
-        _active_app.status.set(str(title)+' · '+str(message).replace('\n', ' '))
+    def _notify(self, title, message, parent=None, level='info', **kwargs):
+        app = _active_app
+        if app is None:
+            raise RuntimeError('Uygulama içi iletişim alanı kullanılamıyor.')
+        try:
+            root = parent.winfo_toplevel() if parent is not None else app.root
+        except (AttributeError, tk.TclError):
+            raise RuntimeError('Uygulama içi iletişim alanı kullanılamıyor.') from None
+        if app_for_root(root) is not app:
+            raise RuntimeError('Uygulama içi iletişim alanı kullanılamıyor.')
+        # Informational notices must not replace the current workspace tab.
+        # Only confirmation, text and file prompts use a full inline panel.
+        previous = getattr(app, '_notice_card', None)
+        if previous is not None:
+            try:
+                previous.destroy()
+            except tk.TclError:
+                pass
+        palette = {'info': '#73efb2', 'warning': '#e9ba69', 'error': '#f2a29a'}
+        accent = palette.get(level, palette['info'])
+        card = tk.Frame(app.notebook, bg='#1b2827', highlightbackground='#3b594d',
+                        highlightthickness=1, bd=0)
+        app._notice_card = card
+        card.place(relx=1, x=-18, y=16, anchor='ne', width=360)
+        stripe = tk.Frame(card, bg=accent, width=4)
+        stripe.pack(side='left', fill='y')
+        content = tk.Frame(card, bg='#1b2827', padx=13, pady=11)
+        content.pack(side='left', fill='both', expand=True)
+        heading = tk.Frame(content, bg='#1b2827')
+        heading.pack(fill='x')
+        tk.Label(heading, text=str(title), bg='#1b2827', fg=accent,
+                 font=('Segoe UI', 10, 'bold'), anchor='w').pack(side='left', fill='x', expand=True)
+        def dismiss():
+            try:
+                if app._notice_card is card:
+                    app._notice_card = None
+                if card.winfo_exists():
+                    card.destroy()
+            except tk.TclError:
+                pass
+        tk.Button(heading, text='×', bg='#1b2827', fg='#b5c9c2',
+                  activebackground='#2c403a', activeforeground='#ffffff',
+                  relief='flat', bd=0, font=('Segoe UI', 12),
+                  command=dismiss, cursor='hand2').pack(side='right', padx=(8, 0))
+        tk.Label(content, text=str(message), bg='#1b2827', fg='#e2eee8',
+                 font=('Segoe UI', 10), justify='left', anchor='w',
+                 wraplength=310).pack(fill='x', pady=(5, 0))
+        card.lift()
+        # Replacing an existing notice makes its old dismissal harmless.
+        app.root.after(6500, dismiss)
+        app.status.set(str(title)+' · '+str(message).replace('\n', ' '))
         return 'ok'
 
     def showinfo(self, title, message, **kwargs):
-        return self._notify(title, message, **kwargs)
+        return self._notify(title, message, level='info', **kwargs)
 
     def showwarning(self, title, message, **kwargs):
-        return self._notify(title, message, **kwargs)
+        return self._notify(title, message, level='warning', **kwargs)
 
     def showerror(self, title, message, **kwargs):
-        return self._notify(title, message, **kwargs)
+        return self._notify(title, message, level='error', **kwargs)
 
     def askyesno(self, title, message, parent=None, **kwargs):
         area, temporary = _dialog_area(title, message, parent)
