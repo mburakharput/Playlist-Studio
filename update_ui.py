@@ -3,8 +3,12 @@ import queue,threading
 
 def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_delay_ms=5000):
     import tkinter as tk
-    from tkinter import ttk
-    from embedded_dialogs import messagebox
+    from tkinter import ttk, messagebox as tk_messagebox
+    from embedded_dialogs import messagebox as inline_messagebox, app_for_root
+    # Standalone updater checks have no Playlist Studio workspace. In that
+    # isolated mode retain the original Tk notifier (also patched by tests).
+    # Actual Playlist Studio windows always use embedded notifications.
+    messagebox = inline_messagebox if app_for_root(root) is not None else tk_messagebox
     events=queue.Queue();state=dict(busy=False,alive=True,item=None,announced=set());timers=set()
     button=ttk.Button(root,text='Güncellemeleri kontrol et');button.pack(side='bottom',anchor='e',padx=10,pady=4)
     current=root.cget('menu');bar=root.nametowidget(current) if current else tk.Menu(root)
