@@ -195,8 +195,14 @@ class App(QueueController, PlaylistViewController):
 
     def combo_playlist(self, box):
         i=box.current()
-        if i<0 or i>=len(self.playlists):raise ValueError('Hedef playlist seçin.')
-        return self.playlists[i]
+        if i<0 or i>=len(self.playlists):
+            raise ValueError('Hedef playlist seçin.')
+        # A stale or typed label must not silently resolve to another playlist.
+        playlist=self.playlists[i]
+        expected=playlist['name']+' ['+playlist['id']+']'
+        if box.get()!=expected:
+            raise ValueError('Hedef playlist seçimi güncel değil. Listeyi yenileyip yeniden seçin.')
+        return playlist
 
     def build_home(self):
         f=self.tabs['Ana Sayfa']
