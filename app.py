@@ -508,7 +508,10 @@ class App(QueueController, PlaylistViewController):
         records=self.store.list(kind)
         if not records:raise ValueError('Kayıt yok.')
         w=self.open_inline_panel(title)
+        ttk.Label(w,text='%s kayıt bulundu. Açmak için seçip Enter veya çift tıklayın.'%len(records),
+                  style='Muted.TLabel').pack(anchor='w',pady=(0,5))
         tree=self.tree(w,[('name','Kayıt',420),('date','Tarih (UTC)',220)])
+        tree.configure(selectmode='browse')
         self.fill(tree,[(v.get('name') or v.get('playlist',{}).get('name') or k,d[:19]) for k,v,d in records])
         def choose():
             selected=tree.selection()
@@ -523,6 +526,8 @@ class App(QueueController, PlaylistViewController):
             callback(records[index][1])
             if w.winfo_exists():
                 w.destroy()
+        tree.bind('<Double-1>',lambda event:self.safe(choose))
+        tree.bind('<Return>',lambda event:self.safe(choose))
         ttk.Button(w,text='Aç',command=lambda:self.safe(choose)).pack(pady=10)
 
     def open_workspace(self):
