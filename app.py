@@ -670,12 +670,42 @@ class App(QueueController, PlaylistViewController):
         if path:write_table(path,['artist','title','spotify_artist','spotify_title','status','reason','spotify_uri'],[(r['source'].get('artist',''),r['source'].get('title',''),artists(r['track']),r['track'].get('name',''),r['status'],r['reason'],r['track'].get('uri','')) for r in self.results])
 
     def build_compare(self):
-        f=self.tabs['Karşılaştır'];ttk.Label(f,text='En az iki kaynak liste seçin. Fark: ilk seçilen listede olup diğerlerinde olmayan parçalar.').pack(anchor='w')
-        self.compare_sources=tk.Listbox(f,selectmode='extended',height=7,exportselection=False);self.compare_sources.pack(fill='x',pady=8)
-        bar=ttk.Frame(f);bar.pack(fill='x');self.compare_mode=tk.StringVar(value='Birleşim')
-        ttk.Combobox(bar,textvariable=self.compare_mode,values=['Birleşim','Ortak','Fark'],state='readonly',width=16).pack(side='left')
-        self.buttons(bar,[('Hesapla',self.compare_lists),('Sonucu yeni liste yap',lambda:self.new_result_playlist(self.comparison_tracks)),('Dışa aktar',lambda:self.export_tracks(self.comparison_tracks))])
-        self.comparison_tracks=[];self.comparison_tree=self.tree(f,[('name','Şarkı',350),('artist','Sanatçı',260),('album','Albüm',300)])
+        f=self.tabs['Karşılaştır']
+        section(f,'Kaynak listeler','En az iki playlist seç. Ctrl veya Shift ile çoklu seçim yapabilirsin.',
+                pady=(0,7))
+        sources=ttk.Frame(f,style='Card.TFrame',padding=(13,10))
+        sources.pack(fill='x',pady=(0,9))
+        ttk.Label(sources,text='KARŞILAŞTIRILACAK PLAYLISTLER',
+                  style='CardTitle.TLabel').pack(anchor='w',pady=(0,7))
+        self.compare_sources=tk.Listbox(sources,selectmode='extended',height=7,
+                                        exportselection=False)
+        self.compare_sources.pack(fill='x',pady=(0,5))
+        self.compare_selection_text=tk.StringVar(value='Kaynak seçilmedi · En az 2 playlist gerekli')
+        ttk.Label(sources,textvariable=self.compare_selection_text,
+                  style='Card.TLabel').pack(anchor='w')
+        self.compare_sources.bind('<<ListboxSelect>>',lambda e:self.update_compare_selection_text())
+        toolbar=ttk.Frame(f);toolbar.pack(fill='x',pady=(1,8))
+        self.compare_mode=tk.StringVar(value='Birleşim')
+        labeled_control(toolbar,'İŞLEM TÜRÜ',lambda parent:ttk.Combobox(
+            parent,textvariable=self.compare_mode,values=['Birleşim','Ortak','Fark'],
+            state='readonly',width=19))
+        actions=ttk.Frame(f);actions.pack(fill='x',pady=(0,6))
+        self.buttons(actions,[('Hesapla',self.compare_lists),
+                              ('Sonucu yeni liste yap',lambda:self.new_result_playlist(self.comparison_tracks)),
+                              ('Dışa aktar',lambda:self.export_tracks(self.comparison_tracks))])
+        section(f,'Karşılaştırma sonucu',
+                'Birleşim: tüm benzersiz parçalar · Ortak: her listede olanlar · Fark: ilk listenin diğerlerinden farkı.',
+                pady=(2,4))
+        self.comparison_tracks=[]
+        self.comparison_tree=self.tree(f,[('name','Şarkı',350),
+                                          ('artist','Sanatçı',260),('album','Albüm',300)])
+
+    def update_compare_selection_text(self):
+        count=len(self.compare_sources.curselection())
+        self.compare_selection_text.set(
+            '%s kaynak seçildi · %s'%(count,'Karşılaştırmaya hazır' if count>=2
+                                      else 'En az 2 playlist seçin'))
+
 
     def compare_lists(self):
         indices=self.compare_sources.curselection()
