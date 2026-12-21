@@ -87,6 +87,35 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(len(self.api.lists['target']),2)
         self.assertTrue(any(v['action']=='Taşı' and 'durdu' in v['status'] for k,v,d in self.store.list('operation')))
 
+    def test_source_change_after_copy_prevents_delete(self):
+        original_request=self.api.request
+        def source_changes_after_target_write(path,method='GET',data=None):
+            result=original_request(path,method,data)
+            if method=='POST' and path=='/playlists/target/items':
+                self.api.lists['source'].append(track(99))
+            return result
+        self.api.request=source_changes_after_target_write
+        with self.assertRaisesRegex(ValueError,'değişti'):
+            self.lib.transfer('source','target',[track(1)],True)
+        self.assertFalse(any(method=='DELETE' for path,method,data in self.api.writes))
+        self.assertIn('spotify:track:1',[t['uri'] for t in self.api.lists['target']])
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['1','2','99'])
+        operations=[v for key,v,updated in self.store.list('operation') if v['action']=='Taşı']
+        self.assertEqual(len(operations),1)
+        self.assertIn('durdu',operations[0]['status'])
+
+    def test_move_rejects_track_not_in_source_before_target_copy(self):
+        with self.assertRaisesRegex(ValueError,'kaynak playlist'):
+            self.lib.transfer('source','target',[track(99)],True)
+        self.assertFalse(self.api.writes)
+
+    def test_transfer_rejects_invalid_or_empty_track_set(self):
+        with self.assertRaisesRegex(ValueError,'geçerli Spotify'):
+            self.lib.transfer('source','target',[],True)
+        with self.assertRaisesRegex(ValueError,'geçerli Spotify'):
+            self.lib.transfer('source','target',[{'uri':'spotify:local:test'}],False)
+        self.assertFalse(self.api.writes)
+
     def test_partial_batch_is_durable(self):
         tracks=[track(i) for i in range(110)];calls=[]
         def fail(p,m,d):
@@ -96,6 +125,57 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.lib.add('target',tracks)
         job=self.store.list('operation')[0][1];self.assertEqual(len(job['added']),100)
 
+    def test_add_stops_after_first_batch_if_playlist_changed(self):
+        original_request=self.api.request
+        def external_edit_after_first_batch(path,method='GET',data=None):
+            result=original_request(path,method,data)
+            if path=='/playlists/target/items' and method=='POST':
+                self.api.snapshot_id='external-change'
+            return result
+        self.api.request=external_edit_after_first_batch
+        with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
+            self.lib.add('target',[track(i) for i in range(110)])
+        writes=[(path,method,data) for path,method,data in self.api.writes if method=='POST']
+        self.assertEqual(len(writes),1)
+        job=self.store.list('operation')[0][1]
+        self.assertEqual(len(job['added']),100)
+        self.assertIn('canlı listeyi kontrol edin',job['status'])
+        self.assertEqual(len(self.store.list('backup')),1)
+
+    def test_add_multiple_batches_continue_with_matching_snapshots(self):
+        # The fake target already contains track(2), so it must be skipped.
+        job=self.lib.add('target',[track(i) for i in range(110)])
+        self.assertEqual(len(job['added']),109)
+        self.assertEqual(job['skipped'],1)
+        self.assertNotIn('spotify:track:2',job['added'])
+        self.assertEqual(job['status'],'Tamamlandı')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),2)
+
+    def test_add_refuses_missing_snapshot_after_batch(self):
+        original_playlist=self.api.playlist
+        def missing_snapshot_after_first_batch(pid):
+            result=original_playlist(pid)
+            if self.api.writes and pid=='target':
+                return dict(result,snapshot_id=None)
+            return result
+        self.api.playlist=missing_snapshot_after_first_batch
+        with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
+            self.lib.add('target',[track(i) for i in range(110)])
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+
+    def test_add_stops_if_post_response_has_no_snapshot(self):
+        original_request=self.api.request
+        def response_without_snapshot(path,method='GET',data=None):
+            result=original_request(path,method,data)
+            if path=='/playlists/target/items' and method=='POST':
+                return {}
+            return result
+        self.api.request=response_without_snapshot
+        with self.assertRaisesRegex(RuntimeError,'toplu ekleme sırasında değişti'):
+            self.lib.add('target',[track(i) for i in range(110)])
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+        self.assertEqual(len(self.store.list('operation')[0][1]['added']),100)
+
     def test_source_equals_target_rejected(self):
         with self.assertRaises(ValueError):self.lib.transfer('source','source',[track(1)],True)
 
@@ -104,6 +184,53 @@ class LibraryTests(unittest.TestCase):
         b=self.lib.snapshot('source');self.lib.restore(b['id'],'Restored')
         self.assertEqual(len(self.api.lists['Restored']),2);self.assertEqual(len(self.api.lists['source']),3)
         self.assertEqual(self.store.list('operation')[0][1]['skipped'],1)
+
+    def test_restore_multiple_batches_keeps_order_and_duplicates(self):
+        self.api.lists['source']=[track(i) for i in range(110)]+[track(1)]
+        backup=self.lib.snapshot('source')
+        restored=self.lib.restore(backup['id'],'Restored 111')
+        self.assertEqual(restored['id'],'Restored 111')
+        self.assertEqual([t['uri'] for t in self.api.lists['Restored 111']],
+                         [t['uri'] for t in self.api.lists['source']])
+        operations=[v for k,v,d in self.store.list('operation') if v['action']=='Yedekten yeni liste']
+        self.assertEqual(len(operations),1)
+        self.assertEqual(len(operations[0]['added']),111)
+        self.assertEqual(operations[0]['status'],'Tamamlandı')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),2)
+
+    def test_restore_stops_if_new_playlist_changes_between_batches(self):
+        self.api.lists['source']=[track(i) for i in range(110)]
+        backup=self.lib.snapshot('source')
+        request=self.api.request
+        def change_after_first_batch(path,method='GET',data=None):
+            result=request(path,method,data)
+            if method=='POST':
+                self.api.snapshot_id='external-change'
+            return result
+        self.api.request=change_after_first_batch
+        with self.assertRaisesRegex(RuntimeError,'işlem sırasında değişti'):
+            self.lib.restore(backup['id'],'Changed restore')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+        self.assertEqual(len(self.api.lists['Changed restore']),100)
+        job=[v for k,v,d in self.store.list('operation') if v['action']=='Yedekten yeni liste'][0]
+        self.assertEqual(job['status'],'Kısmi geri yükleme')
+        self.assertEqual(len(job['added']),100)
+
+    def test_restore_stops_if_first_post_omits_snapshot(self):
+        self.api.lists['source']=[track(i) for i in range(110)]
+        backup=self.lib.snapshot('source')
+        request=self.api.request
+        def missing_snapshot(path,method='GET',data=None):
+            result=request(path,method,data)
+            if method=='POST':return {}
+            return result
+        self.api.request=missing_snapshot
+        with self.assertRaisesRegex(RuntimeError,'işlem sırasında değişti'):
+            self.lib.restore(backup['id'],'Missing snapshot')
+        self.assertEqual(len([m for p,m,d in self.api.writes if m=='POST']),1)
+        job=[v for k,v,d in self.store.list('operation') if v['action']=='Yedekten yeni liste'][0]
+        self.assertEqual(job['status'],'Kısmi geri yükleme')
+        self.assertEqual(len(job['added']),100)
 
     def test_changed_snapshot_rejected(self):
         self.api.playlist=Mock(side_effect=[{'id':'source','snapshot_id':'a'},{'id':'source','snapshot_id':'b'}])
@@ -121,11 +248,29 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.lib.clean_duplicates('source')
         self.assertFalse(self.api.writes)
 
+    def test_clean_rejects_over_100_unique_without_modifying_original(self):
+        self.api.lists['source']=[track(i) for i in range(101)]+[track(1)]
+        before=[t['uri'] for t in self.api.lists['source']]
+        with self.assertRaisesRegex(ValueError,'100’den fazla'):
+            self.lib.clean_duplicates('source')
+        self.assertEqual([t['uri'] for t in self.api.lists['source']],before)
+        self.assertFalse(self.api.writes)
+        self.assertEqual(len(self.store.list('backup')),1)
+
+    def test_clean_exactly_100_unique_uses_only_one_replace(self):
+        self.api.lists['source']=[track(i) for i in range(100)]+[track(1)]
+        job=self.lib.clean_duplicates('source')
+        self.assertEqual(job['written'],100)
+        self.assertEqual(job['removed_count'],1)
+        self.assertEqual(job['status'],'Tamamlandı')
+        self.assertEqual([method for path,method,data in self.api.writes],['PUT'])
+        self.assertEqual(len(self.api.lists['source']),100)
+
     def test_clean_failure_keeps_recovery_backup(self):
         self.api.lists['source']=[track(1),track(1)];self.api.fail=lambda p,m,d:m=='PUT'
         with self.assertRaises(RuntimeError):self.lib.clean_duplicates('source')
         self.assertEqual(len(self.store.list('backup')),1)
-        self.assertIn('Kısmi',self.store.list('operation')[0][1]['status'])
+        self.assertIn('belirsiz',self.store.list('operation')[0][1]['status'])
 
     def test_undo_is_persistent(self):
         job=self.lib.add('target',[track(1)]);self.lib.undo_add(job['id'])
@@ -146,6 +291,27 @@ class LibraryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):self.lib.undo_edit(job['id'])
         self.api.fail=None;self.lib.undo_edit(job['id'])
         self.assertTrue(self.store.get('operation',job['id'])['undone'])
+
+    def test_remove_rejects_track_changed_since_preview(self):
+        self.api.lists['source']=[track(2),track(1)]
+        with self.assertRaisesRegex(ValueError,'önizlemeden sonra değişti'):
+            self.lib.remove_positions('source',[0],{0:'spotify:track:1'})
+        self.assertFalse(self.api.writes)
+
+    def test_remove_accepts_matching_expected_uri(self):
+        job=self.lib.remove_positions('source',[0],{0:'spotify:track:1'})
+        self.assertEqual(job['status'],'Tamamlandı')
+        self.assertEqual([t['id'] for t in self.api.lists['source']],['2'])
+
+    def test_reorder_rejects_playlist_changed_since_preview(self):
+        self.api.lists['source']=[track(2),track(1)]
+        with self.assertRaisesRegex(ValueError,'önizlemeden sonra değişti'):
+            self.lib.move_range('source',0,1,2,['spotify:track:1','spotify:track:2'])
+        self.assertFalse(self.api.writes)
+
+    def test_reorder_accepts_matching_expected_order(self):
+        job=self.lib.move_range('source',0,1,2,['spotify:track:1','spotify:track:2'])
+        self.assertEqual(job['status'],'Tamamlandı')
 
     def test_remove_exact_duplicate_position_and_undo(self):
         self.api.lists['source']=[track(1),track(2),track(1)]

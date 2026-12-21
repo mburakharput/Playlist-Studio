@@ -1,137 +1,70 @@
-# Playlist Studio 4.3
+<p align="center">
+  <img src="assets/playlist-studio-128.png" alt="Playlist Studio Logo" width="96" height="96" />
+</p>
 
-Playlist yönetimi, karşılaştırma, aktarım, yedekleme ve kişisel Hareketli/Slow
-düzenlemesi için Windows masaüstü uygulaması.
+<h1 align="center">Playlist Studio</h1>
 
-## Başlatma
+<p align="center">
+  <strong>Spotify çalma listelerini düzenleme, karşılaştırma, içe aktarma, yedekleme ve kişisel Hareketli/Slow sınıflandırması için Windows masaüstü uygulaması.</strong>
+</p>
 
-Windows paketinde **PlaylistStudio.exe** dosyasını açın. Python kurulumu
-gerekmez. Kaynak kod paketinde Python 3 + Tkinter ile **BASLAT.bat** veya
-`python app.py` kullanılır. Harici çalışma zamanı paketi gerekmez.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3" />
+  <img src="https://img.shields.io/badge/Tkinter-Zero%20Deps-4B8BBE" alt="Tkinter" />
+  <img src="https://img.shields.io/badge/Spotify-API-1DB954?logo=spotify&logoColor=white" alt="Spotify API" />
+  <img src="https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white" alt="Windows" />
+  <img src="https://img.shields.io/badge/License-MIT-indigo" alt="MIT License" />
+</p>
 
-İlk kullanımda Spotify’a bağlanın. Spotify uygulamasının erişim izni ve
-geliştirme modu kullanıcı listesi hesabınız için uygun olmalıdır.
-Gerekirse Ayarlar bölümünden kendi Client ID’nizi girin.
-Yönlendirme adresi: `http://127.0.0.1:8888/callback`.
+---
 
-## Sekmeler
+## Öne Çıkan Özellikler
 
-| Sekme | Kullanım |
-|---|---|
-| Ana Sayfa | Kayıtlı çalışma, etiket, yedek ve işlem sayıları |
-| Playlist’ler | Sabitleme; sahiplik/kategori filtreleri; ad, son açılma ve parça sayısı sıralaması; seçili parça kopyalama, taşıma, çıkarma ve sıra düzenleme |
-| İçe Aktar | CSV/TSV/Excel sütun eşleme, metin veya şarkı bağlantısı, eşleştirme, alternatif seçimi, kayıtlı çalışmaya devam |
-| Karşılaştır | Çoklu liste birleşimi, ortak parçalar, ilk listede olup diğerlerinde olmayan parçalar |
-| Hareketli / Slow | Kişisel sınıflandırma, uyumsuzları bulma, kopyalama/taşıma, tekrar temizliği, etiket arşivi |
-| Geçmiş ve Yedek | Kalıcı işlem günlüğü, ekleme/çıkarma/sıralamayı geri alma, yedeği yeni playlist olarak geri yükleme |
-| Kurallar | Kaynak listeleri kategori/sanatçı/etiket/süre/parça sınırına göre filtreleyip yeni liste hazırlama |
-| Ayarlar | Client ID, Windows korumalı oturum, sürüm sayfası |
+- **Playlist Yönetimi:** Sabitleme, sahiplik/kategori filtreleri, parça kopyalama, taşıma, çıkarma ve sıra düzenleme.
+- **Esnek İçe Aktarma:** CSV, TSV, Excel sütun eşleme, düz metin veya şarkı bağlantısı üzerinden akıllı parça eşleştirme ve alternatif seçimi.
+- **Çoklu Liste Karşılaştırma:** Ortak parçaları bulma, birleştirme ve bir listede olup diğerlerinde olmayan parçaları ayıklama.
+- **Hareketli / Slow Sınıflandırma:** Kişisel tempo/ruh hâli etiketleri, kategori uyumsuzluklarını yakalama ve tekrar temizliği.
+- **Kural Tabanlı Yeni Listeler:** Kategori, sanatçı, etiket, süre ve parça sınırına göre otomatik yeni çalma listeleri oluşturma.
+- **Kalıcı İşlem Günlüğü & Yedekleme:** Ekleme/çıkarma/sıralama işlemlerini geri alma ve yedekleri yeni playlist olarak geri yükleme.
 
-## Hareketli listede slow parçaları ayıklama
+---
 
-1. Playlist’ler bölümünde listeyi seçip **Yerel not / klasör** ile beklenen
-   kategorisini **Hareketli** olarak kaydedin.
-2. **Parçaları aç** düğmesine basın.
-3. Hareketli / Slow bölümünde parçaları seçip gerçek kategorilerini kaydedin.
-   Ctrl ile çoklu seçim, Ctrl+A ile tümünü seçme kullanılabilir.
-4. **Uyumsuzları göster** ile Slow işaretlenmiş parçaları görün.
-5. Hedef Slow listesini seçin. Önizlemeyi inceleyip kopyalayın veya taşıyın.
+## Kurulum & Çalıştırma
 
-Etiketsiz parçalar **Belirsiz** kalır. Listenin adı veya parça adından müzik
-enerjisi tahmin edilmez. **Arada** kategorisi kesin çelişki olarak engellenmez.
-Bir hedefin kategorisiyle çelişen etiketli parçalar eklenemez. Etiketler ve
-listelerin beklenen kategorileri kullanıcı tarafından belirlenir.
+Harici çalışma zamanı paketi gerektirmez (Python 3 + yerleşik Tkinter ile çalışır):
 
-Bu sistem Spotify’ın liste dışından önerdiği parçaları veya oynatma ayarlarını
-değiştirmez. Otomatik tarama Spotify Audio Features erişimine bağlıdır;
-erişim ve veri yoksa parçalar Belirsiz kalır. Aşağıdaki 4.2 bölümüne bakın.
+```powershell
+git clone https://github.com/mburakharput/Playlist-Studio.git
+cd Playlist-Studio
+python app.py
+```
+*(Alternatif olarak `BASLAT.bat` ile başlatabilirsiniz. İlk kullanımda Spotify Client ID ve yönlendirme adresi olarak `http://127.0.0.1:8888/callback` yapılandırılır.)*
 
-## Çalışmalar, güvenlik ve sınırlar
+---
 
-- Taramada her tamamlanan satır kaydedilir. İptal/hata sonrası kayıtlı çalışmayı
-  açıp **Karşılaştır / Devam et** ile devam edebilirsiniz.
-- Hedef değişirse önceki eşleştirme sonuçları sıfırlanır.
-- Ekleme öncesi playlist yeniden okunur. Aynı URI yeniden eklenmez.
-- İçe aktarmadaki seçimler filtrelerden bağımsızdır: **Seçilenleri ekle** tüm
-  seçili satırları kapsar. Seçili sayısı ekranda ve önizlemede gösterilir.
-- Tek işçi işleri sırayla yürütür. Duraklatma ve iptal devam eden ağ isteğini
-  zorla kesmez; istek bitince uygulanır. İptal bekleyen işleri de kuyruktan çıkarır.
-  Pencere kapatıldığında etkin istek bitmeden yerel veritabanı kapatılmaz.
-- Playlist düzenlemede çoklu seçim, ters seçim ve seçim filtreleme boyunca korunur.
-  Silme ve sıra değişikliği yedeklenir; sonradan değişmiş playlist'in geri alması engellenir.
-- `Ctrl+F` parça aramasını açar. `Alt+Yukarı/Aşağı` seçili bitişik parçaları taşır.
-- Taşıma hedefe ekleme tamamlanınca kaynak URI’leri çıkarır. Kaynaktaki aynı URI
-  kopyalarının tamamı etkilenir. Kısmi hatalar işlem günlüğünde tutulur.
-- Orijinal listede tekrar temizleme ilk URI kopyasını koruyarak listeyi yeniden
-  yazar. İşlem öncesi yedek alınır. Yerel/erişilemeyen/şarkı dışı kayıt varsa
-  orijinal temizlenmez; tekrarsız yeni liste seçeneği kullanılmalıdır.
-- Farklı baskılar sadece inceleme için gruplanır; otomatik birleştirilmez.
-- Yedek geri yükleme yeni bir özel playlist oluşturur; orijinali değiştirmez.
-  Yerel ve erişilemeyen URI’ler geri yüklenemez. Yedek ses dosyası içermez.
-- Eklemeyi geri alma sonradan eklenmiş aynı URI kopyalarını da etkileyebilir;
-  uygulama bunu onay ekranında açıklar.
-- Spotify yazma isteğinde bağlantı hatası olursa otomatik tekrar yapılmaz.
-  Sonucun belirsiz olduğu durumlarda canlı playlist kontrol edilmelidir.
-- Excel desteği ilk çalışma sayfasındaki hücre değerlerini okur. Formüller
-  hesaplanmaz; varsa kaydedilmiş değerleri okunur. Eski `.xls` desteklenmez.
+## Proje Yapısı
 
-Veriler `%LOCALAPPDATA%\SpotifyPlaylistManager` klasöründe tutulur. OAuth
-oturumu Windows DPAPI ile korunur; veritabanına token yazılmaz. Çalışma,
-etiket ve yedekler Spotify hesabına göre ayrılır. Yerel veritabanının tamamı
-şifreli değildir. Bu veri klasörünü GitHub’a yüklemeyin.
-
-## Test ve derleme
-
-```console
-python -B -m unittest discover -s tests -v
+```text
+Playlist-Studio/
+├── app.py               # Ana giriş noktası
+├── ui.py                # Masaüstü arayüzü
+├── spotify.py           # Spotify API istemcisi ve OAuth akışı
+├── library.py           # Çalma listesi ve kütüphane yönetimi
+├── matching.py          # Parça eşleştirme motoru
+├── organizer.py         # Karşılaştırma, kural ve sınıflandırma araçları
+├── storage.py           # Yerel ayar, etiket ve yedek depolama
+├── release_updater.py   # Uygulama içi güncelleme kontrolü
+└── tests/               # Otomatik testler
 ```
 
-85 otomatik test başarılıdır. Bunlar 31 eski yanlış eşleştirme örneğinin
-reddedilmesini de kapsar. Spotify yanıtları taklit edilmiştir.
-Windows EXE açılışı ve sekmeler örnek verilerle kontrol edilmiştir.
-Canlı Spotify girişi ve gerçek playlist değişiklikleri henüz doğrulanmamıştır.
+---
 
-Windows paketini yeniden üretmek için `DERLE.bat` kullanılır (derleme için
-PyInstaller indirilir). EXE imzalı değildir; otomatik güncelleme kurulumu yoktur.
+## İndirme
 
-Örnek verilerle açmak için:
+Python kurulumu gerektirmeyen hazır `PlaylistStudio.exe` paketleri [Software Releases](https://github.com/mburakharput/Software-Releases) deposundadır.
 
-```console
-python app.py --demo --data-dir demo-data
-```
+---
 
-Ürün kararları: [PROJE_PLANI.md](PROJE_PLANI.md).
-Teslim kapsamı ve kalan doğrulama: [DURUM.md](DURUM.md).
+## Lisans
 
-## Spotify kaynakları
-
-- [Güncel erişim ve kota koşulları](https://developer.spotify.com/documentation/web-api/concepts/quota-modes)
-- [Token yenileme](https://developer.spotify.com/documentation/web-api/tutorials/refreshing-tokens)
-- [Playlist oluşturma](https://developer.spotify.com/documentation/web-api/reference/create-playlist)
-- [Playlist öğesi çıkarma](https://developer.spotify.com/documentation/web-api/reference/remove-items-playlist)
-- [Audio Features — kullanımdan kaldırılmış uç nokta](https://developer.spotify.com/documentation/web-api/reference/get-audio-features)
-
-
-## 4.2: otomatik tarama ve Playlist Studio kimliği
-
-Windows dosya adı `PlaylistStudio.exe`; pencere, dosya özellikleri ve uygulama
-simgesi Playlist Studio adını kullanır. Özgün mint/antrasit logo `assets/` içindedir.
-Eski veri klasörü aynı kalır; mevcut kayıtlar bu isim değişikliğiyle kaybolmaz.
-
-Playlist’ler ekranında bir kaynak seçin; Hareketli / Slow ekranında “Listeyi
-otomatik tara” seçeneğini kullanın. Tempo, enerji ve dans edilebilirlik verisiyle
-Hareketli, Slow, Arada önerileri çıkarılır. Bunlar kesin müzik türü tespiti değildir;
-raporda nedeni görünür, kategori elle düzeltilebilir. Kişisel etiketler önceliklidir.
-Eksik veri Belirsiz kalır. Tarama tek başına playlist değiştirmez.
-
-Raporda kategori seçildiğinde size ait veya ortak çalışılabilir mevcut listeler
-kişisel kategori, liste adı ve önbellekteki kategori dağılımına göre önerilir.
-Liste adları şarkı kategorisi belirlemek için kullanılmaz. Yeni özel liste isteğe
-bağlıdır; Uygula ve son onaydan sonra oluşturulur. Varsayılan kopyalamadır;
-kaynaktan çıkarma için taşıma kutusu ayrıca seçilmelidir.
-
-Spotify Audio Features uç noktası kullanımdan kaldırılmıştır; yeni veya kısıtlı
-uygulamalarda erişim olmayabilir. 403/404/410 durumunda açıklama gösterilir,
-manuel etiketler korunur, veri olmayan parçalar tahminle doldurulmaz.
-Kaynak: https://developer.spotify.com/documentation/web-api/reference/get-several-audio-features
-Canlı hesapta otomatik veri erişimi ve gerçek liste değişikliği doğrulanmadı.
+Bu proje [MIT Lisansı](LICENSE) altında lisanslanmıştır.

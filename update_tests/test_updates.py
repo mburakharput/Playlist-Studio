@@ -34,10 +34,28 @@ class Updates(unittest.TestCase):
         self.config['version']='2.0';self.assertIsNone(u.candidate(self.config,self.release))
     def test_missing_digest_rejected(self):
         del self.release['assets'][0]['digest']
-        with self.assertRaises(u.UpdateError):u.candidate(self.config,self.release)
+        with self.assertRaises(u.UpdateError):self.signed()
     def test_wrong_repository_rejected(self):
         self.release['assets'][0]['browser_download_url']=self.release['assets'][0]['browser_download_url'].replace('owner/releases','attacker/releases')
-        with self.assertRaises(u.UpdateError):u.candidate(self.config,self.release)
+        with self.assertRaises(u.UpdateError):self.signed()
+    def test_malformed_https_ports_fail_with_update_error(self):
+        for url in ('https://github.com:invalid/releases',
+                    'https://github.com:999999/releases',
+                    'https://github.com:/releases',
+                    'https://[invalid/releases'):
+            with self.subTest(url=url), self.assertRaises(u.UpdateError):
+                u.allowed_url(url)
+
+    def test_invalid_prefixed_tag_does_not_hide_valid_update(self):
+        broken=copy.deepcopy(self.release)
+        broken['tag_name']='App-v1.3.0-beta'
+        self.assertIsNone(u.candidate(self.config,broken))
+        body=json.dumps([broken,self.release]).encode('ascii')
+        with (patch.object(u,'open_url',return_value=io.BytesIO(body)),
+              patch.object(u,'_read_small',side_effect=[
+                  self.manifest.decode('ascii'),sign.sign(self.seed,self.manifest).hex()])):
+            self.assertEqual(u.check(self.config)['version'],'1.3.0')
+
     def test_redirect_restrictions(self):
         for url in ['http://github.com/a','https://github.com.evil.test/a','file:///tmp/a','https://user:secret@github.com/a','https://github.com:444/a']:
             with self.assertRaises(u.UpdateError):u.allowed_url(url)
@@ -83,6 +101,79 @@ class Updates(unittest.TestCase):
             target=Path(directory)/'unique';target.mkdir()
             with patch.object(u.tempfile,'mkdtemp',return_value=str(target)),patch.object(u,'open_url',return_value=io.BytesIO(self.body)):
                 result=u.download(self.config,item);self.assertEqual(result.read_bytes(),self.body)
+    def test_two_different_signed_exe_names_for_same_version(self):
+        original='App-1.3.0-Setup-x64.exe'
+        for name in (original, 'App-Alternative Installer.exe'):
+            with self.subTest(name=name):
+                release=copy.deepcopy(self.release)
+                asset=release['assets'][0]
+                asset['name']=name
+                asset['browser_download_url']=asset['browser_download_url'].replace(original,name)
+                manifest=self.record(name=name)
+                item=u.candidate(self.config,release)
+                with patch.object(u,'_read_small',side_effect=[
+                    manifest.decode('ascii'),sign.sign(self.seed,manifest).hex()]):
+                    selected=u.signed_item(self.config,item)
+                self.assertEqual(selected['name'],name)
+                self.assertTrue(selected['url'].endswith('/'+name))
+                with tempfile.TemporaryDirectory() as directory:
+                    target=Path(directory)/'download';target.mkdir()
+                    with (patch.object(u.tempfile,'mkdtemp',return_value=str(target)),
+                          patch.object(u,'open_url',return_value=io.BytesIO(self.body))):
+                        self.assertEqual(u.download(self.config,selected).name,name)
+
+    def test_changed_digest_and_directory_name_are_rejected(self):
+        with self.assertRaises(u.UpdateError):
+            self.signed(manifest=self.record(sha256='f'*64))
+        with self.assertRaises(u.UpdateError):
+            self.signed(manifest=self.record(name='folder/PlaylistStudio.exe'))
+
+    def test_signed_custom_installer_name(self):
+        custom='App-Custom Setup.exe'
+        self.release['assets'][0]['name']=custom
+        self.release['assets'][0]['browser_download_url']=self.release['assets'][0]['browser_download_url'].replace('App-1.3.0-Setup-x64.exe',custom)
+        custom_record=self.record(name=custom)
+        self.assertEqual(self.signed(manifest=custom_record)['name'],custom)
+
+    def test_signed_installer_name_must_be_safe(self):
+        for invalid in ('../Setup.exe','folder/Setup.exe',r'folder\\Setup.exe','https://example.com/Setup.exe',
+                        'C:Setup.exe','Setup.exe?x=1','..exe','Setup.exe/other',''):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(u.UpdateError):
+                    self.signed(manifest=self.record(name=invalid))
+
+    def test_windows_reserved_names_rejected(self):
+        for name in ('CON.exe','nul.exe','COM1.exe','LPT9.exe','Bad .exe','Bad..exe'):
+            with self.subTest(name=name), self.assertRaises(u.UpdateError):
+                self.signed(manifest=self.record(name=name))
+
+    def test_invalid_signature_precedes_filename_validation(self):
+        manifest=self.record(name='../bad.exe')
+        item=u.candidate(self.config,self.release)
+        with patch.object(u,'_read_small',side_effect=[manifest.decode('ascii'),sign.sign(bytes(reversed(range(32))),manifest).hex()]):
+            with self.assertRaisesRegex(u.UpdateError,'imzası doğrulanamadı'):
+                u.signed_item(self.config,item)
+
+    def test_multiple_matching_installer_assets_rejected(self):
+        self.release['assets'].append(copy.deepcopy(self.release['assets'][0]))
+        with self.assertRaises(u.UpdateError):self.signed()
+
+    def test_installer_name_from_signed_manifest_must_match_asset(self):
+        with self.assertRaises(u.UpdateError):
+            self.signed(manifest=self.record(name='Unexpected-Setup.exe'))
+
+    def test_no_rollback_after_valid_signature(self):
+        self.config['version']='1.3.0'
+        self.assertIsNone(u.candidate(self.config,self.release))
+
+    def test_offline_signing_accepts_custom_name(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'App-Custom Playlist Studio.exe'
+            path.write_bytes(self.body)
+            manifest=json.loads(sign.manifest_for(path,'App','App-v','1.3.0'))
+            self.assertEqual(manifest['name'],path.name)
+            self.assertEqual(manifest['version'],'1.3.0')
+
     def test_highest_release_from_mixed_list(self):
         body=__import__('json').dumps([{'tag_name':'Other-v20.0','assets':[]},self.release]).encode()
         with patch.object(u,'open_url',return_value=io.BytesIO(body)),patch.object(u,'_read_small',side_effect=[self.manifest.decode('ascii'),sign.sign(self.seed,self.manifest).hex()]):

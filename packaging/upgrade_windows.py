@@ -29,19 +29,14 @@ def main():
         result_file=directory/'installed-check.json'
         env=dict(os.environ,PYTHONUTF8='1',QT_QPA_PLATFORM='offscreen',LOCALAPPDATA=str(directory/'profile'))
         exe=target/(app+'.exe')
-        if app=='MediAsist':command=[exe,'--dogrula',result_file,'--yalniz-dahili']
-        elif app=='Mizansen':
-            command=[exe,'--self-test'];env.update(MIZANSEN_DATA_DIR=str(directory/'data'),MIZANSEN_SELF_TEST_REPORT=str(result_file))
-        elif app=='PlaylistStudio':command=[exe,'--data-dir',directory/'data','--smoke-test',result_file]
-        else:command=[exe,'--smoke-test',result_file]
+        if app!='PlaylistStudio':raise RuntimeError('Unexpected build application')
+        command=[exe,'--data-dir',directory/'data','--smoke-test',result_file]
         run=subprocess.run(list(map(str,command)),cwd=directory,env=env,timeout=120,capture_output=True)
         if run.returncode or not result_file.is_file():raise RuntimeError('Installed app self-check failed')
         d=json.loads(result_file.read_text(encoding='utf8'))
-        ok=d.get('ok') is True if app=='MediAsist' else all(d.get(k) is True for k in ['frozen','icon','image_model','face_model','exiftool','old_sources_hidden']) if app=='Mizansen' else d.get('status')=='ok' and d.get('version')==version if app=='PlaylistStudio' else d.get('channels')==0 and d.get('updater') is True and d.get('version')==version
+        ok=d.get('status')=='ok' and d.get('version')==version
         if not ok:raise RuntimeError('Installed self-check report failed')
-        if app=='MediAsist' and not all((directory/'profile/MediAsist'/name).is_dir() for name in ['Ayarlar','Raporlar','Oturumlar']):raise RuntimeError('Fresh per-user data folders missing')
-        if app=='PlaylistStudio' and not (directory/'data/library.sqlite3').is_file():raise RuntimeError('Fresh user database missing')
-        if app=='Mizansen' and not (directory/'data/fotoarsiv.db').is_file():raise RuntimeError('Fresh user database missing')
+        if not (directory/'data/library.sqlite3').is_file():raise RuntimeError('Fresh user database missing')
         profile_marker.unlink()
         # The account is disposable; uninstall only our test installation.
         uninstall=next(target.glob('unins*.exe'))

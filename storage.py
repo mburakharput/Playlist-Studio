@@ -1,7 +1,9 @@
 """Local, account-scoped storage. No OAuth credentials enter this database."""
 import json
+import os
 import sqlite3
 import threading
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,6 +33,39 @@ class Store:
         with self.lock:
             rows = self.db.execute('SELECT key,value,updated FROM records WHERE account=? AND kind=? ORDER BY updated DESC', (self.account,kind)).fetchall()
         return [(k,json.loads(v),d) for k,v,d in rows]
+
+    def integrity_check(self):
+        """Read-only SQLite integrity verification; raises on corruption."""
+        with self.lock:
+            result = self.db.execute('PRAGMA integrity_check').fetchall()
+        if result != [('ok',)]:
+            raise sqlite3.DatabaseError('Yerel veritabanı bütünlük kontrolü başarısız.')
+        return True
+
+    def backup_to(self, destination):
+        """Explicit opt-in, transaction-consistent backup with WAL support."""
+        destination = Path(destination).resolve()
+        if destination == self.path.resolve():
+            raise ValueError('Yedek hedefi kaynak veritabanıyla aynı olamaz.')
+        if destination.exists():
+            raise FileExistsError('Yedek hedefinde zaten bir dosya var.')
+        if not destination.parent.is_dir():
+            raise FileNotFoundError('Yedek hedef klasörü bulunamadı.')
+        # Create exclusively to avoid a TOCTOU overwrite of user files.
+        fd = os.open(str(destination), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        os.close(fd)
+        try:
+            with self.lock:
+                self.integrity_check()
+                with closing(sqlite3.connect(str(destination))) as target:
+                    self.db.backup(target)
+                    check = target.execute('PRAGMA integrity_check').fetchall()
+                    if check != [('ok',)]:
+                        raise sqlite3.DatabaseError('Yedek bütünlük kontrolü başarısız.')
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            raise
+        return destination
 
     def close(self):
         with self.lock:

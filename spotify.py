@@ -3,6 +3,7 @@ import base64
 import hashlib
 import http.server
 import json
+import math
 import secrets
 import threading
 import time
@@ -41,6 +42,20 @@ class Control:
         while time.monotonic()<end:
             self.check()
             self.cancelled.wait(min(.1,max(0,end-time.monotonic())))
+
+
+def retry_after_seconds(value):
+    """Return a bounded delay for an HTTP Retry-After seconds value.
+
+    Unsupported or malformed values never block the worker or cause a crash.
+    """
+    try:
+        delay = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(delay) or delay < 0 or delay > 30:
+        return None
+    return delay
 
 
 class Spotify:
@@ -119,8 +134,8 @@ class Spotify:
                     self.refresh();refreshed=True;continue
                 if exc.code==429:
                     if 'QUOTA_EXCEEDED' in payload: raise RuntimeError('Spotify günlük/hesap kotası doldu. Çalışma kaydedildi; daha sonra devam edin.') from None
-                    wait=float(exc.headers.get('Retry-After','2'))
-                    if method=='GET' and attempts<3 and wait<=30:
+                    wait=retry_after_seconds(exc.headers.get('Retry-After','2'))
+                    if method=='GET' and attempts<3 and wait is not None:
                         attempts+=1;self.control.wait(wait);continue
                 if method=='GET' and exc.code in (500,502,503,504) and attempts<2:
                     attempts+=1;self.control.wait(attempts);continue

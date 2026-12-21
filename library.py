@@ -166,10 +166,20 @@ class Library:
         pending=[t['uri'] for t in tracks if t['uri'] not in existing]
         job=self.journal('Ekle',target=pid,backup=backup['id'],skipped=len(tracks)-len(pending))
         try:
+            expected_snapshot=backup['playlist'].get('snapshot_id')
             for i in range(0,len(pending),100):
+                # A previous batch may have succeeded before another Spotify
+                # client changed the playlist. Never continue from a stale state.
+                if i:
+                    live_snapshot=self.api.playlist(pid).get('snapshot_id') if expected_snapshot else None
+                    if not live_snapshot or live_snapshot!=expected_snapshot:
+                        raise RuntimeError('Playlist toplu ekleme sırasında değişti. Tamamlanan parçalar kaydedildi; canlı listeyi kontrol edin.')
                 batch=pending[i:i+100]
                 result=self.api.request('/playlists/'+pid+'/items','POST',{'uris':batch})
-                job['added'].extend(batch);job['snapshot_after']=result.get('snapshot_id');self.store.put('operation',job['id'],job)
+                job['added'].extend(batch)
+                expected_snapshot=result.get('snapshot_id')
+                job['snapshot_after']=expected_snapshot
+                self.store.put('operation',job['id'],job)
             job['status']='Tamamlandı';return job
         except Exception:
             job['status']='Durdu; canlı listeyi kontrol edin';raise
@@ -178,13 +188,23 @@ class Library:
     def transfer(self, source, target, tracks, move=False):
         if source==target: raise ValueError('Kaynak ve hedef aynı olamaz.')
         tracks=unique(tracks)
+        if not tracks:
+            raise ValueError('Kopyalanacak veya taşınacak geçerli Spotify parçası bulunamadı.')
         # Preserve the source before the first mutation; never remove on copy failure.
         backup=self.snapshot(source) if move else None
+        selected=[t['uri'] for t in tracks]
+        if move:
+            source_uris={track_from_entry(entry).get('uri') for entry in backup['entries']}
+            if any(uri not in source_uris for uri in selected):
+                raise ValueError('Seçilen parçalar kaynak playlist ile eşleşmiyor. Listeyi yeniden açın.')
         result=self.add(target,tracks)
         if not move:return result
         job=self.journal('Taşı',source=source,target=target,backup=backup['id'],copy_operation=result['id'])
         try:
-            selected=[t['uri'] for t in tracks]
+            # Target copy is complete, but another client may have edited the
+            # source meanwhile. Never delete from a changed source playlist.
+            if self.api.entries(source) != backup['entries']:
+                raise ValueError('Kaynak playlist kopyalama sırasında değişti. Hedef kopya korundu; kaynak silinmedi.')
             for i in range(0,len(selected),100):
                 batch=selected[i:i+100]
                 self.api.request('/playlists/'+source+'/items','DELETE',{'items':[{'uri':u} for u in batch]})
@@ -202,10 +222,20 @@ class Library:
         target=self.api.create(name)
         job=self.journal('Yedekten yeni liste',target=target['id'],backup=backup_id,skipped=len(entries)-len(uris))
         try:
+            expected_snapshot=None
             for i in range(0,len(uris),100):
+                # Restore may span multiple requests. Stop rather than write
+                # into a playlist another Spotify client has since modified.
+                if i:
+                    live_snapshot=self.api.playlist(target['id']).get('snapshot_id') if expected_snapshot else None
+                    if not live_snapshot or live_snapshot!=expected_snapshot:
+                        raise RuntimeError('Geri yüklenen playlist işlem sırasında değişti. Tamamlanan parçalar korundu; listeyi kontrol edin.')
                 batch=uris[i:i+100]
-                self.api.request('/playlists/'+target['id']+'/items','POST',{'uris':batch})
-                job['added'].extend(batch);self.store.put('operation',job['id'],job)
+                result=self.api.request('/playlists/'+target['id']+'/items','POST',{'uris':batch})
+                job['added'].extend(batch)
+                expected_snapshot=result.get('snapshot_id')
+                job['snapshot_after']=expected_snapshot
+                self.store.put('operation',job['id'],job)
             job['status']='Tamamlandı';return target
         except Exception:job['status']='Kısmi geri yükleme';raise
         finally:self.store.put('operation',job['id'],job)
@@ -217,18 +247,22 @@ class Library:
             raise ValueError('Liste yerel, erişilemeyen veya şarkı dışı kayıt içeriyor. Orijinali korumak için tekrarsız yeni liste oluşturun.')
         cleaned=unique(tracks)
         if len(cleaned)==len(tracks):return {'removed_count':0}
+        # Spotify's replace request is limited to 100 URIs. Replacing the
+        # first batch then appending the rest would temporarily truncate the
+        # original playlist and might leave it incomplete on failure.
+        if len(cleaned)>100:
+            raise ValueError('100’den fazla benzersiz parça var. Orijinal playlist korunuyor; tekrarsız yeni liste oluşturun.')
         if self.api.playlist(pid).get('snapshot_id')!=backup['playlist'].get('snapshot_id'):
             raise RuntimeError('Önizlemeden sonra liste değişti; temizlik uygulanmadı.')
         job=self.journal('Aynı URI tekrarlarını temizle',target=pid,backup=backup['id'],removed_count=len(tracks)-len(cleaned),written=0)
         try:
-            uris=[t['uri'] for t in cleaned]
-            for i in range(0,len(uris),100):
-                batch=uris[i:i+100]
-                self.api.request('/playlists/'+pid+'/items','PUT' if i==0 else 'POST',{'uris':batch})
-                job['written']+=len(batch);self.store.put('operation',job['id'],job)
+            result=self.api.request('/playlists/'+pid+'/items','PUT',
+                                    {'uris':[t['uri'] for t in cleaned]})
+            job['written']=len(cleaned)
+            job['snapshot_after']=result.get('snapshot_id')
             job['status']='Tamamlandı';return job
         except Exception:
-            job['status']='Kısmi temizlik; yedekten yeni liste oluşturun';raise
+            job['status']='Temizlik sonucu belirsiz; yedekten yeni liste oluşturun';raise
         finally:self.store.put('operation',job['id'],job)
 
     def undo_add(self, operation_id):
@@ -251,7 +285,7 @@ class Library:
             original['undone']=True;original['status']='Geri alındı'
         finally:self.store.put('operation',operation_id,original)
 
-    def remove_positions(self, pid, positions):
+    def remove_positions(self, pid, positions, expected_at_positions=None):
         positions=sorted(set(positions))
         if not positions:raise ValueError('Çıkarılacak parça seçin.')
         if len(positions)>100:raise ValueError('Bir seferde en fazla 100 parça çıkarılabilir.')
@@ -259,6 +293,10 @@ class Library:
         if any(not isinstance(position,int) or position<0 or position>=len(entries) for position in positions):
             raise ValueError('Seçilen parçaların konumu playlist ile eşleşmiyor. Listeyi yeniden açın.')
         selected=[track_from_entry(entries[position]) for position in positions]
+        if expected_at_positions is not None and (set(expected_at_positions)!=set(positions) or
+                any(selected[index].get('uri')!=expected_at_positions[position]
+                    for index,position in enumerate(positions))):
+            raise ValueError('Playlist önizlemeden sonra değişti. Yanlış parça çıkarılmaması için listeyi yeniden açın.')
         if any(not valid_uri(track.get('uri')) for track in selected):
             raise ValueError('Yerel veya erişilemeyen kayıt seçimi çıkarılamıyor.')
         grouped={}
@@ -271,8 +309,10 @@ class Library:
             job['status']='Çıkarma sonucu belirsiz; canlı listeyi kontrol edin';raise
         finally:self.store.put('operation',job['id'],job)
 
-    def move_range(self, pid, start, length, insert_before):
+    def move_range(self, pid, start, length, insert_before, expected_uris=None):
         backup=self.snapshot(pid);entries=backup['entries'];count=len(entries)
+        if expected_uris is not None and [track_from_entry(entry).get('uri') for entry in entries]!=list(expected_uris):
+            raise ValueError('Playlist önizlemeden sonra değişti. Yanlış sıralama yapılmaması için listeyi yeniden açın.')
         if any(not valid_uri(track_from_entry(entry).get('uri')) for entry in entries):
             raise ValueError('Yerel, erişilemeyen veya şarkı dışı kayıt içeren listede sıra değiştirilemiyor.')
         if length<1 or start<0 or start+length>count or insert_before<0 or insert_before>count:

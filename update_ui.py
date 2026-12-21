@@ -1,16 +1,18 @@
 """Main-menu update checks, quiet startup checks and safe install handoff."""
 import queue,threading
 
-def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_delay_ms=5000):
+def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_delay_ms=5000,button_parent=None):
     import tkinter as tk
-    from tkinter import ttk,messagebox
+    from tkinter import ttk, messagebox as tk_messagebox
+    from embedded_dialogs import messagebox as inline_messagebox, app_for_root
+    # Standalone updater checks have no Playlist Studio workspace. In that
+    # isolated mode retain the original Tk notifier (also patched by tests).
+    # Actual Playlist Studio windows always use embedded notifications.
+    messagebox = inline_messagebox if app_for_root(root) is not None else tk_messagebox
     events=queue.Queue();state=dict(busy=False,alive=True,item=None,announced=set());timers=set()
-    button=ttk.Button(root,text='Güncellemeleri kontrol et');button.pack(side='bottom',anchor='e',padx=10,pady=4)
-    current=root.cget('menu');bar=root.nametowidget(current) if current else tk.Menu(root)
-    if not current:root.configure(menu=bar)
-    menu=tk.Menu(bar,tearoff=False);bar.add_cascade(label='Güncellemeler',menu=menu);menu_index=bar.index('end')
-    menu.add_command(label='Güncellemeleri kontrol et',command=lambda:check(False))
-    menu.add_command(label='Güncelleştir',command=lambda:offer(state['item']),state='disabled')
+    # The owning Playlist Studio window packs this button only in Settings.
+    # Never create a Tk menu bar: it breaks the dark, unified desktop shell.
+    button=ttk.Button(button_parent if button_parent is not None else root,text='Güncellemeleri kontrol et')
     def schedule(delay,fn):
         if not state['alive']:return
         handle=None
@@ -19,9 +21,7 @@ def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_de
     def refresh():
         item=state['item'];enabled=not state['busy']
         button.configure(state='normal' if enabled else 'disabled',text=('İndiriliyor ve doğrulanıyor...' if state.get('kind')=='install' else 'Kontrol ediliyor...') if state['busy'] else ('Güncelleştir · '+item['version']) if item else 'Güncellemeleri kontrol et')
-        menu.entryconfigure(0,state='normal' if enabled else 'disabled')
-        menu.entryconfigure(1,state='normal' if enabled and item else 'disabled',label=('Güncelleştir · '+item['version']) if item else 'Güncelleştir')
-        bar.entryconfigure(menu_index,label='Güncellemeler · Yeni sürüm' if item else 'Güncellemeler')
+
     def start(fn,kind,background=False):
         if state['busy'] or not state['alive']:return
         state.update(busy=True,kind=kind);refresh()
@@ -61,7 +61,7 @@ def install_tk(root,config,updater,close_for_update=None,auto_check=True,auto_de
         state['item']=value;refresh()
         if value:
             if not background or value['version'] not in state['announced']:
-                state['announced'].add(value['version']);messagebox.showinfo('Güncelleme mevcut',value['version']+' sürümü hazır. Ana menüde Güncellemeler → Güncelleştir seçeneğini kullanabilirsin.',parent=root)
+                state['announced'].add(value['version']);messagebox.showinfo('Güncelleme mevcut',value['version']+' sürümü hazır. Ayarlar → Güncellemeler bölümünden yükleyebilirsin.',parent=root)
         elif not background:messagebox.showinfo('Güncelleme','Daha yeni yayımlanmış sürüm bulunamadı.',parent=root)
     def check(background=False):start(lambda:updater.check(config),'check',background)
     def automatic():

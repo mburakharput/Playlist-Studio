@@ -28,24 +28,14 @@ def dependency():
 if __name__=='__main__':
     import sys
     c=json.loads((ROOT/'release-config.json').read_text());app=c['asset_prefix'];version=c['version']
-    package_root=ROOT/""
-    (package_root/'update_config.py').write_text('CONFIG = '+repr(c)+'\n',encoding='utf-8')
+    if app!='PlaylistStudio': raise SystemExit('This repository only builds Playlist Studio')
+    (ROOT/'update_config.py').write_text('CONFIG = '+repr(c)+'\n',encoding='utf-8')
     dependency()
-    if app=='MediAsist':
-        run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','paketleme/MediAsist.spec')
-        package=ROOT/'dist/MediAsist-Tasinabilir'
-    elif app=='Mizansen':
-        run(sys.executable,'scripts/download_models.py')
-        run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','Mizansen.spec')
-        package=ROOT/'dist/Mizansen'
-    else:
-        entry='app.py' if app=='PlaylistStudio' else 'kanal_editor_v046.py'
-        icon='assets/playlist-studio.ico' if app=='PlaylistStudio' else 'assets/kanal-i-zasyon.ico'
-        extra=['--collect-all','tkinterdnd2'] if app=='Kanal-i-zasyon' else []
-        run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--windowed','--name',app,'--icon',icon,'--add-data','assets;assets',*extra,entry)
-        package=ROOT/'dist'/app
+    run(sys.executable,'-m','PyInstaller','--noconfirm','--clean','--onedir','--windowed',
+        '--name',app,'--icon','assets/playlist-studio.ico','--add-data','assets;assets','app.py')
+    package=ROOT/'dist'/app
     # Only compiler output goes into Setup. No databases, tokens, caches or user lists.
-    banned={'credentials.json','token.json','token_preview.json','Dreamstar_Kanallari.json','theme_config.json','archive_workflow.json'}
+    banned={'credentials.json','token.json','token_preview.json','settings.json','session.dpapi'}
     for f in package.rglob('*'):
         if f.is_file() and (f.name in banned or f.suffix.lower() in {'.db','.sqlite3','.wal','.shm'} or f.name.endswith(('-wal','-shm'))):
             raise SystemExit('Personal/runtime data in build output: '+f.name)
